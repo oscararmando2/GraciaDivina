@@ -37,9 +37,13 @@
     function rescate() {
         document.querySelectorAll('.mv-rev:not(.visible)').forEach(mostrar);
     }
+    /* El rescate NO se reprograma. Antes se hacía clearTimeout en cada
+       aviso, y en una pantalla que se arma por partes (Reportes) el aviso
+       llegaba una y otra vez, así que el rescate se posponía para siempre
+       y quedaban tarjetas invisibles. Ahora el primero siempre dispara. */
     function programarRescate() {
-        clearTimeout(tRescate);
-        tRescate = setTimeout(rescate, RESCATE_MS);
+        if (tRescate) return;
+        tRescate = setTimeout(function () { tRescate = null; rescate(); }, RESCATE_MS);
     }
 
     var mirador = ('IntersectionObserver' in window)

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracia-divina-v14';  // v14: nada se queda invisible
+const CACHE_NAME = 'gracia-divina-v15';  // v15: el rescate siempre dispara
 const SW_DEBUG_MODE = false;  // Set to false in production
 
 const STATIC_ASSETS = [
