@@ -28,17 +28,27 @@
 
   #m-apt {
     display: block;
+    /* Pantalla completa. No se usa inset:0 porque en iOS no descuenta la
+       barra del sistema y el final de la lista quedaba cortado. */
     position: fixed;
-    inset: 0;
+    top: 0; left: 0; right: 0; bottom: 0;
+    height: auto;
     background: #070707;
     color: #fff;
     overflow-y: auto;
     overflow-x: hidden;
+    overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    z-index: 50;
-    padding-bottom: 120px;
+    z-index: 9000;                      /* por encima de la cabecera de la app */
+    padding-bottom: calc(86px + env(safe-area-inset-bottom));
     font-family: var(--font-primary, system-ui, sans-serif);
   }
+
+  /* En apartados la cabecera de la app sobra: duplica el título y tapaba
+     la barra con el buscador y el botón de nuevo. El menú se trae aquí. */
+  body.m-full .mobile-header { display: none !important; }
+  body.m-full .main-content,
+  body.m-full .content-area { padding-top: 0 !important; }
   #page-layaways:not(.active) #m-apt { display: none; }
 
   /* resplandor de fondo que se mueve con el scroll */
@@ -69,6 +79,10 @@
     backdrop-filter: blur(22px) saturate(140%);
     -webkit-backdrop-filter: blur(22px) saturate(140%);
     border-bottom-color: var(--linea);
+  }
+  .m-top .m-menu i {
+    display: block; width: 18px; height: 2px; border-radius: 2px;
+    background: #fff; margin: 3px auto;
   }
   .m-top h1 {
     flex: 1; margin: 0;

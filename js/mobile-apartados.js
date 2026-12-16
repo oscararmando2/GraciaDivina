@@ -28,6 +28,7 @@
         raiz.id = 'm-apt';
         raiz.innerHTML = [
             '<div class="m-top" id="m-top">',
+            '  <button class="m-redondo m-menu" id="m-b-menu" aria-label="Menú"><span><i></i><i></i><i></i></span></button>',
             '  <h1>Apartados</h1>',
             '  <button class="m-redondo" id="m-b-busca" aria-label="Buscar">🔍</button>',
             '  <button class="m-redondo" id="m-b-nuevo" aria-label="Nuevo apartado">＋</button>',
@@ -174,7 +175,26 @@
             });
         }, { rootMargin: '0px 0px -2% 0px', threshold: 0.06 });
 
+        /* Red de seguridad: con un scroll rápido el observador no alcanza a
+           disparar y quedaban tarjetas invisibles, o sea huecos negros.
+           Al parar de hacer scroll se revela todo lo que esté en pantalla. */
+        var tRevelar;
+        function revelarVisibles() {
+            var alto = window.innerHeight;
+            raiz.querySelectorAll('.m-card:not(.visible)').forEach(function (c) {
+                var r = c.getBoundingClientRect();
+                if (r.bottom > -40 && r.top < alto + 40) {
+                    c.style.transitionDelay = '0ms';
+                    c.classList.add('visible');
+                    var b = c.querySelector('.m-barra i');
+                    if (b) b.style.width = b.dataset.pct + '%';
+                }
+            });
+        }
+
         raiz.addEventListener('scroll', function () {
+            clearTimeout(tRevelar);
+            tRevelar = setTimeout(revelarVisibles, 130);
             var y = raiz.scrollTop;
             $('m-top').classList.toggle('solida', y > 16);
             raiz.style.setProperty('--brillo', (-y * 0.32) + 'px');
@@ -421,6 +441,16 @@
 
     function eventos() {
         $('m-velo').onclick = cerrar;
+
+        // reutiliza el menú de la app, con su velo y su lógica
+        $('m-b-menu').onclick = function () {
+            var h = $('mobile-sidebar-toggle');
+            if (h) h.click();
+            else {
+                var sb = document.querySelector('.sidebar');
+                if (sb) sb.classList.add('open');
+            }
+        };
         $('m-b-nuevo').onclick = hojaNueva;
         $('m-a-nuevo').onclick = hojaNueva;
 
@@ -464,9 +494,22 @@
 
     /* ───────────────────────── arranque ───────────────────────── */
 
+    /* La cabecera de la app se esconde solo dentro de apartados */
+    function pantallaCompleta() {
+        var pag = $('page-layaways');
+        var dentro = !!(pag && pag.classList.contains('active'));
+        document.body.classList.toggle('m-full', dentro);
+    }
+
     function iniciar() {
         if (!movil.matches) return;
         armar();
+        pantallaCompleta();
+        document.querySelectorAll('.nav-item').forEach(function (b) {
+            b.addEventListener('click', function () { setTimeout(pantallaCompleta, 120); });
+        });
+        var pag = $('page-layaways');
+        if (pag) new MutationObserver(pantallaCompleta).observe(pag, { attributes: true, attributeFilter: ['class'] });
         var espera = setInterval(function () {
             if (typeof db !== 'undefined' && db && typeof db.getAllLayaways === 'function') {
                 clearInterval(espera);

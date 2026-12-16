@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracia-divina-v9';  // v9: tema oscuro en todo el celular
+const CACHE_NAME = 'gracia-divina-v10';  // v10: apartados a pantalla completa
 const SW_DEBUG_MODE = false;  // Set to false in production
 
 const STATIC_ASSETS = [

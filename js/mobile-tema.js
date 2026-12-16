@@ -47,6 +47,23 @@
         new MutationObserver(function () { preparar(); }).observe(destino, { childList: true, subtree: true });
     }
 
+    /* Lo mismo para el resto de pantallas: si el scroll va rápido, el
+       observador no alcanza y quedan tarjetas invisibles. */
+    var t2;
+    window.addEventListener('scroll', function () {
+        clearTimeout(t2);
+        t2 = setTimeout(function () {
+            var alto = window.innerHeight;
+            document.querySelectorAll('.mv-rev:not(.visible)').forEach(function (c) {
+                var r = c.getBoundingClientRect();
+                if (r.bottom > -40 && r.top < alto + 40) {
+                    c.style.transitionDelay = '0ms';
+                    c.classList.add('visible');
+                }
+            });
+        }, 130);
+    }, { passive: true, capture: true });
+
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', enganchar);
     else enganchar();
 })();
