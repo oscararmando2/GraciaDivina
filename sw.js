@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracia-divina-v17';  // v17: nunca se borra un apartado nuevo
+const CACHE_NAME = 'gracia-divina-v18';  // v18: abono inicial opcional + fechas en la imagen
 const SW_DEBUG_MODE = false;  // Set to false in production
 
 const STATIC_ASSETS = [
