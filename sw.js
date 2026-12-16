@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracia-divina-v5';  // v5: rutas relativas, el SW por fin se instala
+const CACHE_NAME = 'gracia-divina-v6';  // v6: interfaz de apartados para celular
 const SW_DEBUG_MODE = false;  // Set to false in production
 
 const STATIC_ASSETS = [
@@ -6,7 +6,9 @@ const STATIC_ASSETS = [
     './index.html',
     './manifest.json',
     './css/styles.css',
+    './css/mobile-apartados.css',
     './js/app.js',
+    './js/mobile-apartados.js',
     './js/db.js',
     './js/firebase-sync-modular.js',  // Added firebase sync file
     './icons/icon-72x72.png',
@@ -16,7 +18,9 @@ const STATIC_ASSETS = [
     './icons/icon-152x152.png',
     './icons/icon-192x192.png',
     './icons/icon-384x384.png',
-    './icons/icon-512x512.png'
+    './icons/icon-512x512.png',
+    './icons/apple-touch-icon.png',
+    './icons/icon-maskable-512.png'
 ];
 
 // Debug logging utility for Service Worker

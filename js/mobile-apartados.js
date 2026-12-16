@@ -1,0 +1,485 @@
+/* ═══════════════════════════════════════════════════════════════════
+   APARTADOS · interfaz de celular
+   No reimplementa nada: arma la interfaz y le pasa el trabajo a las
+   funciones que ya existen (createManualLayaway, confirmLayawayPayment,
+   completeLayaway, sendLayawayImage). Así la lógica de datos y el
+   sincronizado con Firebase quedan intactos.
+   ═══════════════════════════════════════════════════════════════════ */
+(function () {
+    'use strict';
+
+    var movil = window.matchMedia('(max-width: 768px)');
+    var raiz = null, datos = [], filtro = '', mirador = null, actual = null;
+
+    function $(id) { return document.getElementById(id); }
+    function esc(t) { return (typeof escapeHtml === 'function') ? escapeHtml(String(t == null ? '' : t)) : String(t == null ? '' : t); }
+    function money(n) { return (typeof formatCurrency === 'function') ? formatCurrency(n) : '$' + Number(n || 0).toFixed(2); }
+    function fecha(d) { return (typeof formatDateTime === 'function') ? formatDateTime(d) : String(d || ''); }
+    function aviso(t, k) { if (typeof showToast === 'function') showToast(t, k || 'info'); }
+
+    /* ───────────────────────── armado ───────────────────────── */
+
+    function armar() {
+        if (raiz || !movil.matches) return;
+        var pagina = $('page-layaways');
+        if (!pagina) return;
+
+        raiz = document.createElement('div');
+        raiz.id = 'm-apt';
+        raiz.innerHTML = [
+            '<div class="m-top" id="m-top">',
+            '  <h1>Apartados</h1>',
+            '  <button class="m-redondo" id="m-b-busca" aria-label="Buscar">🔍</button>',
+            '  <button class="m-redondo" id="m-b-nuevo" aria-label="Nuevo apartado">＋</button>',
+            '</div>',
+            '<div class="m-busca" id="m-busca"><input type="search" id="m-q" placeholder="Buscar por nombre o teléfono…" autocomplete="off"></div>',
+            '<div class="m-hero" id="m-hero">',
+            '  <div class="et">Saldo por cobrar</div>',
+            '  <div class="cifra" id="m-saldo">$0.00</div>',
+            '  <div class="sub">',
+            '    <div>Pendientes<b id="m-n-pend">0</b></div>',
+            '    <div>Cobrado<b id="m-n-abon">$0.00</b></div>',
+            '    <div>Apartados<b id="m-n-tot">0</b></div>',
+            '  </div>',
+            '</div>',
+            '<div class="m-acts">',
+            '  <button class="m-act" id="m-a-nuevo"><span class="ic">＋</span>Nuevo</button>',
+            '  <button class="m-act" id="m-a-pend"><span class="ic">◷</span>Pendientes</button>',
+            '  <button class="m-act" id="m-a-todos"><span class="ic">▦</span>Todos</button>',
+            '</div>',
+            '<div class="m-tit" id="m-tit">Pendientes</div>',
+            '<div class="m-list" id="m-list"></div>'
+        ].join('');
+        pagina.appendChild(raiz);
+
+        hojas();
+        eventos();
+        observador();
+    }
+
+    function hojas() {
+        var v = document.createElement('div');
+        v.className = 'm-velo'; v.id = 'm-velo';
+        document.body.appendChild(v);
+
+        ['detalle', 'abono', 'nuevo'].forEach(function (n) {
+            var h = document.createElement('div');
+            h.className = 'm-hoja'; h.id = 'm-h-' + n;
+            document.body.appendChild(h);
+        });
+    }
+
+    /* ───────────────────── abrir y cerrar hojas ───────────────────── */
+
+    function abrir(n) {
+        $('m-velo').classList.add('abierto');
+        $('m-h-' + n).classList.add('abierta');
+        document.body.style.overflow = 'hidden';
+        document.body.classList.add('m-hoja-abierta');
+    }
+    function cerrar() {
+        $('m-velo').classList.remove('abierto');
+        ['detalle', 'abono', 'nuevo'].forEach(function (n) { $('m-h-' + n).classList.remove('abierta'); });
+        document.body.style.overflow = '';
+        document.body.classList.remove('m-hoja-abierta');
+    }
+
+    /* ───────────────────────── datos ───────────────────────── */
+
+    var verPendientes = true;
+
+    async function cargar() {
+        if (!raiz) return;
+        try {
+            datos = await db.getAllLayaways();
+        } catch (e) { console.error('apartados móvil:', e); datos = []; }
+
+        datos.sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
+        pintarResumen();
+        pintarLista();
+    }
+
+    function abonado(l) {
+        return (l.payments || []).reduce(function (s, p) { return s + Number(p.amount || 0); }, 0);
+    }
+
+    function pintarResumen() {
+        var pend = datos.filter(function (l) { return l.status === 'pending'; });
+        var saldo = pend.reduce(function (s, l) { return s + Number(l.pendingAmount || 0); }, 0);
+        var cobrado = datos.reduce(function (s, l) { return s + abonado(l); }, 0);
+        $('m-saldo').textContent = money(saldo);
+        $('m-n-pend').textContent = pend.length;
+        $('m-n-abon').textContent = money(cobrado);
+        $('m-n-tot').textContent = datos.length;
+    }
+
+    function pintarLista() {
+        var lista = $('m-list');
+        var q = filtro.trim().toLowerCase();
+        var ver = datos.filter(function (l) {
+            if (verPendientes && l.status !== 'pending') return false;
+            if (!q) return true;
+            return String(l.customerName || '').toLowerCase().indexOf(q) >= 0 ||
+                   String(l.customerPhone || '').indexOf(q) >= 0;
+        });
+
+        $('m-tit').textContent = q ? (ver.length + ' resultado' + (ver.length === 1 ? '' : 's'))
+                                   : (verPendientes ? 'Pendientes' : 'Todos');
+
+        if (!ver.length) {
+            lista.innerHTML = '<div class="m-vacio"><div class="ic">📋</div>' +
+                (q ? 'No se encontró ningún apartado' : 'Todavía no hay apartados') + '</div>';
+            return;
+        }
+
+        lista.innerHTML = ver.map(function (l) {
+            var ab = abonado(l), tot = Number(l.total || 0);
+            var pct = tot > 0 ? Math.min(100, Math.round(ab / tot * 100)) : 0;
+            var done = l.status !== 'pending';
+            return '<div class="m-card ' + (done ? 'completed' : 'pending') + '" data-id="' + l.id + '">' +
+                '<div class="fila">' +
+                  '<div style="flex:1;min-width:0">' +
+                    '<div class="nom">' + esc(l.customerName) + '</div>' +
+                    '<div class="tel">' + esc(l.customerPhone || 'Sin teléfono') + ' · ' + (l.items || []).length + ' prod.</div>' +
+                  '</div>' +
+                  '<span class="m-pill ' + (done ? 'completed' : 'pendiente') + '">' + (done ? 'Liquidado' : 'Pendiente') + '</span>' +
+                '</div>' +
+                '<div class="m-barra"><i data-pct="' + pct + '"></i></div>' +
+                '<div class="m-nums">' +
+                  '<div class="m-num"><span>Total</span><b>' + money(tot) + '</b></div>' +
+                  '<div class="m-num"><span>Abonado</span><b>' + money(ab) + '</b></div>' +
+                  '<div class="m-num deuda"><span>' + (done ? 'Saldo' : 'Le falta') + '</span><b>' + money(l.pendingAmount || 0) + '</b></div>' +
+                '</div>' +
+              '</div>';
+        }).join('');
+
+        Array.prototype.forEach.call(lista.querySelectorAll('.m-card'), function (c, i) {
+            c.style.transitionDelay = Math.min(i, 8) * 55 + 'ms';
+            c.addEventListener('click', function () { verDetalle(Number(c.dataset.id)); });
+            if (mirador) mirador.observe(c);
+        });
+    }
+
+    /* ─────────────── scroll trigger: aparecer al entrar ─────────────── */
+
+    function observador() {
+        if (!('IntersectionObserver' in window)) return;
+        mirador = new IntersectionObserver(function (entradas) {
+            entradas.forEach(function (e) {
+                if (!e.isIntersecting) return;
+                e.target.classList.add('visible');
+                var b = e.target.querySelector('.m-barra i');
+                if (b) setTimeout(function () { b.style.width = b.dataset.pct + '%'; }, 90);
+                mirador.unobserve(e.target);
+            });
+        }, { rootMargin: '0px 0px -2% 0px', threshold: 0.06 });
+
+        raiz.addEventListener('scroll', function () {
+            var y = raiz.scrollTop;
+            $('m-top').classList.toggle('solida', y > 16);
+            raiz.style.setProperty('--brillo', (-y * 0.32) + 'px');
+            var h = $('m-hero');
+            if (h) {
+                var k = Math.max(0, 1 - y / 420);
+                h.style.transform = 'scale(' + (0.93 + 0.07 * k) + ')';
+                h.style.opacity = String(0.25 + 0.75 * k);
+            }
+        }, { passive: true });
+    }
+
+    /* ───────────────────── detalle del apartado ───────────────────── */
+
+    async function verDetalle(id) {
+        var l = datos.filter(function (x) { return x.id === id; })[0];
+        if (!l) return;
+        actual = l;
+        if (typeof state !== 'undefined') state.currentLayaway = l;   // lo que leen las funciones de la app
+
+        var ab = abonado(l), pend = Number(l.pendingAmount || 0);
+        var prods = (l.items || []).map(function (it) {
+            return '<div class="m-ren"><div class="d">' + esc(it.name) +
+                (Number(it.quantity) > 1 ? '<small>' + it.quantity + ' × ' + money(it.price) + '</small>' : '') +
+                '</div><div class="v">' + money(it.subtotal != null ? it.subtotal : it.price * it.quantity) + '</div></div>';
+        }).join('') || '<div class="m-ren"><div class="d">Sin productos</div></div>';
+
+        var abonos = (l.payments || []).map(function (p) {
+            return '<div class="m-ren abono"><div class="d">' + esc(fecha(p.date)) +
+                '<small>' + esc(p.paymentMethod || '') + '</small></div><div class="v">+' + money(p.amount) + '</div></div>';
+        }).join('') || '<div class="m-ren"><div class="d" style="color:rgba(255,255,255,.35)">Todavía no hay abonos</div></div>';
+
+        $('m-h-detalle').innerHTML =
+            '<div class="m-asa"><i></i></div>' +
+            '<header><div class="tx"><h3>' + esc(l.customerName) + '</h3>' +
+              '<p>' + esc(l.customerPhone || 'Sin teléfono') + ' · ' + esc(fecha(l.date)) + '</p></div>' +
+              '<button class="m-redondo" data-cerrar>✕</button></header>' +
+            '<div class="m-cuerpo">' +
+              '<div class="m-saldo"><div class="et">' + (pend > 0 ? 'Le falta por pagar' : 'Apartado liquidado') + '</div>' +
+                '<div class="cf">' + money(pend > 0 ? pend : l.total) + '</div></div>' +
+              '<div class="m-resumen"><div><span>Total</span><span>' + money(l.total) + '</span></div>' +
+                '<div><span>Abonado</span><span>' + money(ab) + '</span></div></div>' +
+              '<div class="m-sec">Productos</div>' + prods +
+              '<div class="m-sec">Abonos</div>' + abonos +
+            '</div>' +
+            '<div class="m-pie">' +
+              '<button class="m-btn chico" id="m-d-img" aria-label="Mandar por WhatsApp">📲</button>' +
+              (pend > 0
+                ? '<button class="m-btn" id="m-d-liq">Liquidar</button><button class="m-btn oro" id="m-d-abonar">Abonar</button>'
+                : '<button class="m-btn oro" data-cerrar style="flex:1">Cerrar</button>') +
+            '</div>';
+
+        $('m-h-detalle').querySelectorAll('[data-cerrar]').forEach(function (b) { b.onclick = cerrar; });
+        var bi = $('m-d-img'); if (bi) bi.onclick = function () { if (typeof sendLayawayImage === 'function') sendLayawayImage(); };
+        var ba = $('m-d-abonar'); if (ba) ba.onclick = function () { hojaAbono(l); };
+        var bl = $('m-d-liq'); if (bl) bl.onclick = async function () {
+            if (typeof completeLayaway !== 'function') return;
+            await completeLayaway();
+            if (typeof closeAllModals === 'function') closeAllModals();
+            cerrar(); await cargar();
+        };
+
+        abrir('detalle');
+    }
+
+    /* ───────────────────────── abonar ───────────────────────── */
+
+    function hojaAbono(l) {
+        var pend = Number(l.pendingAmount || 0);
+        var sugeridos = [50, 100, 200, 500].filter(function (n) { return n < pend; });
+        sugeridos.push(pend);
+
+        $('m-h-abono').innerHTML =
+            '<div class="m-asa"><i></i></div>' +
+            '<header><div class="tx"><h3>Agregar abono</h3><p>' + esc(l.customerName) + '</p></div>' +
+              '<button class="m-redondo" data-cerrar>✕</button></header>' +
+            '<div class="m-cuerpo">' +
+              '<div class="m-saldo"><div class="et">Le falta por pagar</div><div class="cf">' + money(pend) + '</div></div>' +
+              '<div class="m-campo"><label>¿Cuánto abona?</label>' +
+                '<input type="number" id="m-ab-monto" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div>' +
+              '<div class="m-sug">' + sugeridos.map(function (n, i) {
+                  return '<button data-m="' + n + '">' + (i === sugeridos.length - 1 ? 'Todo · ' : '') + money(n) + '</button>';
+              }).join('') + '</div>' +
+              '<div class="m-campo"><label>Forma de pago</label>' +
+                '<select id="m-ab-metodo"><option value="efectivo">Efectivo</option>' +
+                '<option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option></select></div>' +
+            '</div>' +
+            '<div class="m-pie"><button class="m-btn" data-cerrar>Cancelar</button>' +
+              '<button class="m-btn oro" id="m-ab-ok" disabled>Registrar abono</button></div>';
+
+        var inp = $('m-ab-monto'), ok = $('m-ab-ok');
+        function revisa() {
+            var v = parseFloat(inp.value) || 0;
+            ok.disabled = !(v > 0 && v <= pend + 0.001);
+        }
+        inp.oninput = function () {
+            revisa();
+            $('m-h-abono').querySelectorAll('.m-sug button').forEach(function (b) {
+                b.classList.toggle('on', parseFloat(b.dataset.m) === parseFloat(inp.value));
+            });
+        };
+        $('m-h-abono').querySelectorAll('.m-sug button').forEach(function (b) {
+            b.onclick = function () { inp.value = b.dataset.m; inp.oninput(); };
+        });
+        $('m-h-abono').querySelectorAll('[data-cerrar]').forEach(function (b) {
+            b.onclick = function () { $('m-h-abono').classList.remove('abierta'); };
+        });
+
+        ok.onclick = async function () {
+            // se le pasa el trabajo a la función de siempre, por sus campos
+            $('payment-amount').value = inp.value;
+            $('payment-method-select').value = $('m-ab-metodo').value;
+            if (typeof state !== 'undefined') state.currentLayaway = l;
+            ok.disabled = true; ok.textContent = 'Guardando…';
+            try { await confirmLayawayPayment(); } catch (e) { console.error(e); }
+            if (typeof closeAllModals === 'function') closeAllModals();
+            cerrar(); await cargar();
+        };
+
+        abrir('abono');
+    }
+
+    /* ───────────────────── apartado nuevo ───────────────────── */
+
+    var nProds = [];
+
+    function hojaNueva() {
+        nProds = [{ n: '', p: '', c: 1 }];
+        $('m-h-nuevo').innerHTML =
+            '<div class="m-asa"><i></i></div>' +
+            '<header><div class="tx"><h3>Nuevo apartado</h3><p>Captura los datos del cliente</p></div>' +
+              '<button class="m-redondo" data-cerrar>✕</button></header>' +
+            '<div class="m-cuerpo">' +
+              '<div class="m-campo"><label>Nombre del cliente *</label>' +
+                '<input type="text" id="m-n-nombre" placeholder="Nombre completo" autocomplete="name"></div>' +
+              '<div class="m-campo"><label>Teléfono</label>' +
+                '<input type="tel" id="m-n-tel" inputmode="tel" placeholder="10 dígitos"></div>' +
+              '<div class="m-sec">Productos</div>' +
+              '<div id="m-n-prods"></div>' +
+              '<button class="m-mas" id="m-n-mas">＋ Agregar otro producto</button>' +
+              '<div class="m-campo" style="margin-top:20px"><label>Abono inicial</label>' +
+                '<input type="number" id="m-n-abono" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div>' +
+              '<div class="m-resumen" id="m-n-res"></div>' +
+            '</div>' +
+            '<div class="m-pie"><button class="m-btn" data-cerrar>Cancelar</button>' +
+              '<button class="m-btn oro" id="m-n-ok" disabled>Crear apartado</button></div>';
+
+        $('m-h-nuevo').querySelectorAll('[data-cerrar]').forEach(function (b) { b.onclick = cerrar; });
+        $('m-n-mas').onclick = function () { nProds.push({ n: '', p: '', c: 1 }); pintarProds(); };
+        $('m-n-nombre').oninput = resumen;
+        $('m-n-abono').oninput = resumen;
+        $('m-n-ok').onclick = crear;
+        pintarProds();
+        abrir('nuevo');
+    }
+
+    function pintarProds() {
+        $('m-n-prods').innerHTML = nProds.map(function (p, i) {
+            return '<div class="m-prod" data-i="' + i + '">' +
+                (nProds.length > 1 ? '<button class="quitar" data-quitar="' + i + '">✕</button>' : '') +
+                '<div class="m-campo" style="margin-bottom:10px"><label>Producto ' + (i + 1) + '</label>' +
+                  '<input type="text" class="p-nom" placeholder="Nombre del producto" value="' + esc(p.n) + '"></div>' +
+                '<div class="m-fila2">' +
+                  '<div class="m-campo" style="margin:0"><label>Precio</label>' +
+                    '<input type="number" class="p-pre" inputmode="decimal" min="0" step="0.01" placeholder="0.00" value="' + esc(p.p) + '"></div>' +
+                  '<div class="m-campo" style="margin:0"><label>Cantidad</label>' +
+                    '<input type="number" class="p-can" inputmode="numeric" min="1" value="' + (p.c || 1) + '"></div>' +
+                '</div></div>';
+        }).join('');
+
+        $('m-n-prods').querySelectorAll('.m-prod').forEach(function (row) {
+            var i = Number(row.dataset.i);
+            row.querySelector('.p-nom').oninput = function (e) { nProds[i].n = e.target.value; resumen(); };
+            row.querySelector('.p-pre').oninput = function (e) { nProds[i].p = e.target.value; resumen(); };
+            row.querySelector('.p-can').oninput = function (e) { nProds[i].c = e.target.value; resumen(); };
+        });
+        $('m-n-prods').querySelectorAll('[data-quitar]').forEach(function (b) {
+            b.onclick = function () { nProds.splice(Number(b.dataset.quitar), 1); pintarProds(); resumen(); };
+        });
+        resumen();
+    }
+
+    function totalNuevo() {
+        return nProds.reduce(function (s, p) {
+            return s + (parseFloat(p.p) || 0) * (parseInt(p.c, 10) || 0);
+        }, 0);
+    }
+
+    function resumen() {
+        var tot = totalNuevo();
+        var ab = parseFloat(($('m-n-abono') || {}).value) || 0;
+        var res = $('m-n-res');
+        if (res) {
+            res.innerHTML = '<div><span>Abono inicial</span><span>' + money(ab) + '</span></div>' +
+                '<div><span>Queda debiendo</span><span>' + money(Math.max(0, tot - ab)) + '</span></div>' +
+                '<div class="tot"><span>Total</span><span>' + money(tot) + '</span></div>';
+        }
+        var ok = $('m-n-ok');
+        if (ok) {
+            var nom = (($('m-n-nombre') || {}).value || '').trim();
+            var completos = nProds.length > 0 && nProds.every(function (p) {
+                return p.n.trim() && (parseFloat(p.p) || 0) > 0 && (parseInt(p.c, 10) || 0) > 0;
+            });
+            ok.disabled = !(nom && completos && tot > 0 && ab <= tot);
+        }
+    }
+
+    async function crear() {
+        var ok = $('m-n-ok');
+        ok.disabled = true; ok.textContent = 'Creando…';
+        try {
+            // se llenan los campos del formulario de siempre y se usa su función
+            if (typeof openManualLayawayModal === 'function') openManualLayawayModal();
+            if (typeof closeAllModals === 'function') closeAllModals();
+
+            var cont = $('manual-layaway-products');
+            if (cont) cont.innerHTML = '';
+            nProds.forEach(function (p) {
+                if (typeof addManualProductRow === 'function') addManualProductRow();
+                var filas = document.querySelectorAll('#manual-layaway-products .manual-product-row');
+                var f = filas[filas.length - 1];
+                if (!f) return;
+                f.querySelector('.manual-product-name').value = p.n.trim();
+                f.querySelector('.manual-product-price').value = p.p;
+                f.querySelector('.manual-product-quantity').value = p.c;
+            });
+
+            $('manual-layaway-customer-name').value = ($('m-n-nombre').value || '').trim();
+            $('manual-layaway-customer-phone').value = ($('m-n-tel').value || '').trim();
+            $('manual-layaway-initial-payment').value = $('m-n-abono').value || 0;
+
+            await createManualLayaway();
+            if (typeof closeAllModals === 'function') closeAllModals();
+            cerrar();
+            await cargar();
+        } catch (e) {
+            console.error('no se pudo crear el apartado:', e);
+            aviso('No se pudo crear el apartado', 'error');
+        }
+        ok.disabled = false; ok.textContent = 'Crear apartado';
+    }
+
+    /* ───────────────────────── eventos ───────────────────────── */
+
+    function eventos() {
+        $('m-velo').onclick = cerrar;
+        $('m-b-nuevo').onclick = hojaNueva;
+        $('m-a-nuevo').onclick = hojaNueva;
+
+        $('m-b-busca').onclick = function () {
+            var c = $('m-busca');
+            c.classList.toggle('abierta');
+            if (c.classList.contains('abierta')) setTimeout(function () { $('m-q').focus(); }, 320);
+            else { $('m-q').value = ''; filtro = ''; pintarLista(); }
+        };
+        $('m-q').oninput = function (e) { filtro = e.target.value; pintarLista(); };
+
+        $('m-a-pend').onclick = function () { verPendientes = true; pintarLista(); raiz.scrollTo({ top: 0, behavior: 'smooth' }); };
+        $('m-a-todos').onclick = function () { verPendientes = false; pintarLista(); raiz.scrollTo({ top: 0, behavior: 'smooth' }); };
+
+        // cerrar la hoja arrastrándola hacia abajo
+        ['detalle', 'abono', 'nuevo'].forEach(function (n) {
+            var h = $('m-h-' + n), y0 = null;
+            h.addEventListener('touchstart', function (e) {
+                if (!e.target.closest('.m-asa') && !e.target.closest('header')) return;
+                y0 = e.touches[0].clientY;
+            }, { passive: true });
+            h.addEventListener('touchmove', function (e) {
+                if (y0 == null) return;
+                var d = e.touches[0].clientY - y0;
+                if (d > 0) h.style.transform = 'translateY(' + d + 'px)';
+            }, { passive: true });
+            h.addEventListener('touchend', function (e) {
+                if (y0 == null) return;
+                var d = (e.changedTouches[0].clientY - y0);
+                h.style.transform = '';
+                if (d > 110) cerrar();
+                y0 = null;
+            });
+        });
+
+        // cuando se entra a la sección de apartados, recargar
+        document.querySelectorAll('.nav-item[data-page="layaways"]').forEach(function (b) {
+            b.addEventListener('click', function () { setTimeout(cargar, 260); });
+        });
+    }
+
+    /* ───────────────────────── arranque ───────────────────────── */
+
+    function iniciar() {
+        if (!movil.matches) return;
+        armar();
+        var espera = setInterval(function () {
+            if (typeof db !== 'undefined' && db && typeof db.getAllLayaways === 'function') {
+                clearInterval(espera);
+                cargar();
+            }
+        }, 400);
+        setTimeout(function () { clearInterval(espera); }, 20000);
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
+    else iniciar();
+
+    movil.addEventListener('change', function (e) { if (e.matches && !raiz) iniciar(); });
+
+    window.mApartados = { recargar: cargar };
+})();
