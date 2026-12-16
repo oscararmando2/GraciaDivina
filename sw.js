@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracia-divina-v11';  // v11: borrar apartado deslizando
+const CACHE_NAME = 'gracia-divina-v12';  // v12: la app abre en apartados
 const SW_DEBUG_MODE = false;  // Set to false in production
 
 const STATIC_ASSETS = [

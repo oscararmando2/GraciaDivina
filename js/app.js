@@ -25,7 +25,7 @@ const MOBILE_BREAKPOINT = 768;
 // ========================================
 const state = {
     cart: [],
-    currentPage: 'pos',
+    currentPage: 'layaways',   // la app abre en apartados
     selectedProduct: null,
     editingProduct: null,
     currentSale: null,
@@ -93,10 +93,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Initialize UI
         initializeUI();
         
-        // On mobile, navigate to a visible page (sales) since POS is hidden
-        if (window.innerWidth <= MOBILE_BREAKPOINT) {
-            navigateTo('sales');
-        }
+        // Antes, en celular se saltaba a Ventas porque el Punto de Venta
+        // estaba oculto ahí. Ya no lo está, y la app abre en Apartados.
         
         // Load initial data (products will load when navigating to Products page)
         await updateSalesSummary();
@@ -372,7 +370,10 @@ function closeSidebar() {
 }
 
 // Pages that are hidden on mobile (only Ventas, Reportes, Apartados are visible)
-const MOBILE_HIDDEN_PAGES = ['pos', 'products', 'settings'];
+/* Antes Punto de Venta, Productos y Configuración estaban vetadas en
+   celular y esto te sacaba a Ventas. Ya funcionan ahí, así que la lista
+   queda vacía: ninguna página se esquiva por el tamaño de pantalla. */
+const MOBILE_HIDDEN_PAGES = [];
 
 function handleViewportResize() {
     const isMobile = window.innerWidth <= MOBILE_BREAKPOINT;
