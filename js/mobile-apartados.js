@@ -63,7 +63,7 @@
         v.className = 'm-velo'; v.id = 'm-velo';
         document.body.appendChild(v);
 
-        ['detalle', 'abono', 'nuevo'].forEach(function (n) {
+        ['detalle', 'abono', 'nuevo', 'borrar'].forEach(function (n) {
             var h = document.createElement('div');
             h.className = 'm-hoja'; h.id = 'm-h-' + n;
             document.body.appendChild(h);
@@ -73,6 +73,10 @@
     /* ───────────────────── abrir y cerrar hojas ───────────────────── */
 
     function abrir(n) {
+        // solo una hoja a la vez: encimadas se ven desordenadas
+        ['detalle', 'abono', 'nuevo', 'borrar'].forEach(function (o) {
+            if (o !== n) $('m-h-' + o).classList.remove('abierta');
+        });
         $('m-velo').classList.add('abierto');
         $('m-h-' + n).classList.add('abierta');
         document.body.style.overflow = 'hidden';
@@ -80,7 +84,7 @@
     }
     function cerrar() {
         $('m-velo').classList.remove('abierto');
-        ['detalle', 'abono', 'nuevo'].forEach(function (n) { $('m-h-' + n).classList.remove('abierta'); });
+        ['detalle', 'abono', 'nuevo', 'borrar'].forEach(function (n) { $('m-h-' + n).classList.remove('abierta'); });
         document.body.style.overflow = '';
         document.body.classList.remove('m-hoja-abierta');
     }
@@ -243,13 +247,15 @@
             '<div class="m-pie">' +
               '<button class="m-btn chico" id="m-d-img" aria-label="Mandar por WhatsApp">📲</button>' +
               (pend > 0
-                ? '<button class="m-btn" id="m-d-liq">Liquidar</button><button class="m-btn oro" id="m-d-abonar">Abonar</button>'
+                ? '<button class="m-btn borrar" id="m-d-borrar" aria-label="Borrar apartado">🗑</button>' +
+                  '<button class="m-btn" id="m-d-liq">Liquidar</button><button class="m-btn oro" id="m-d-abonar">Abonar</button>'
                 : '<button class="m-btn oro" data-cerrar style="flex:1">Cerrar</button>') +
             '</div>';
 
         $('m-h-detalle').querySelectorAll('[data-cerrar]').forEach(function (b) { b.onclick = cerrar; });
         var bi = $('m-d-img'); if (bi) bi.onclick = function () { if (typeof sendLayawayImage === 'function') sendLayawayImage(); };
         var ba = $('m-d-abonar'); if (ba) ba.onclick = function () { hojaAbono(l); };
+        var bb = $('m-d-borrar'); if (bb) bb.onclick = function () { hojaBorrar(l); };
         var bl = $('m-d-liq'); if (bl) bl.onclick = async function () {
             if (typeof completeLayaway !== 'function') return;
             await completeLayaway();
@@ -300,7 +306,7 @@
             b.onclick = function () { inp.value = b.dataset.m; inp.oninput(); };
         });
         $('m-h-abono').querySelectorAll('[data-cerrar]').forEach(function (b) {
-            b.onclick = function () { $('m-h-abono').classList.remove('abierta'); };
+            b.onclick = function () { verDetalle(l.id); };
         });
 
         ok.onclick = async function () {
@@ -315,6 +321,123 @@
         };
 
         abrir('abono');
+    }
+
+    /* ───────────────────── borrar deslizando ───────────────────── */
+
+    function hojaBorrar(l) {
+        var pend = Number(l.pendingAmount || 0);
+        var ab = abonado(l);
+
+        $('m-h-borrar').innerHTML =
+            '<div class="m-asa"><i></i></div>' +
+            '<header><div class="tx"><h3>Borrar apartado</h3><p>' + esc(l.customerName) + '</p></div>' +
+              '<button class="m-redondo" data-cerrar>✕</button></header>' +
+            '<div class="m-cuerpo">' +
+              '<div class="m-deuda"><div class="et">Deuda que se elimina</div>' +
+                '<div class="cf">' + money(pend) + '</div></div>' +
+              '<div class="m-aviso">' +
+                '<div class="t">Esto no se puede deshacer</div>' +
+                '<p>Se borra el apartado de <b>' + esc(l.customerName) + '</b> y con él <b>la deuda de ' + money(pend) + '</b>: deja de contar en el saldo por cobrar.</p>' +
+                '<p>Los <b>' + (l.items || []).length + ' producto(s)</b> regresan al inventario.</p>' +
+                (ab > 0 ? '<p>Ojo: ya tiene <b>' + money(ab) + '</b> abonado(s). Ese registro también se borra.</p>' : '') +
+              '</div>' +
+              '<div class="m-desliza" id="m-dz">' +
+                '<div class="relleno"></div>' +
+                '<div class="leyenda">Desliza para borrar  →</div>' +
+                '<div class="pulgar" id="m-dz-p">🗑</div>' +
+              '</div>' +
+              '<div class="m-nota">Suelta antes del final para cancelar</div>' +
+            '</div>' +
+            '<div class="m-pie"><button class="m-btn" data-cerrar style="flex:1">Mejor no</button></div>';
+
+        $('m-h-borrar').querySelectorAll('[data-cerrar]').forEach(function (b) {
+            b.onclick = function () { verDetalle(l.id); };
+        });
+
+        armarDeslizador(function () { borrarDeVerdad(l); });
+        abrir('borrar');
+    }
+
+    function armarDeslizador(alCompletar) {
+        var pista = $('m-dz'), pulgar = $('m-dz-p');
+        var relleno = pista.querySelector('.relleno');
+        var x0 = null, maxX = 0, hecho = false;
+
+        function ancho() { return pista.clientWidth - 62; }
+
+        function mover(x) {
+            var d = Math.max(0, Math.min(ancho(), x));
+            pulgar.style.left = (4 + d) + 'px';
+            relleno.style.width = (62 + d) + 'px';
+            var listo = d >= ancho() - 4;
+            pista.classList.toggle('listo', listo);
+            return listo;
+        }
+        function volver() {
+            pista.classList.remove('arrastrando');
+            pulgar.style.left = ''; relleno.style.width = '';
+            pista.classList.remove('listo');
+        }
+
+        function inicio(e) {
+            if (hecho) return;
+            x0 = (e.touches ? e.touches[0].clientX : e.clientX);
+            maxX = 0;
+            pista.classList.add('arrastrando');
+        }
+        function arrastre(e) {
+            if (x0 == null || hecho) return;
+            var x = (e.touches ? e.touches[0].clientX : e.clientX) - x0;
+            maxX = Math.max(maxX, x);
+            mover(x);
+            if (e.cancelable) e.preventDefault();
+        }
+        function fin() {
+            if (x0 == null || hecho) return;
+            var completo = maxX >= ancho() - 4;
+            x0 = null;
+            if (completo) {
+                hecho = true;
+                pista.classList.remove('arrastrando');
+                mover(ancho());
+                pista.querySelector('.leyenda').textContent = 'Borrando…';
+                alCompletar();
+            } else {
+                volver();
+            }
+        }
+
+        pulgar.addEventListener('touchstart', inicio, { passive: true });
+        pulgar.addEventListener('touchmove', arrastre, { passive: false });
+        pulgar.addEventListener('touchend', fin);
+        pulgar.addEventListener('touchcancel', fin);
+        pulgar.addEventListener('mousedown', function (e) { inicio(e); e.preventDefault(); });
+        window.addEventListener('mousemove', arrastre);
+        window.addEventListener('mouseup', fin);
+    }
+
+    async function borrarDeVerdad(l) {
+        if (typeof state !== 'undefined') state.currentLayaway = l;
+
+        // deleteLayaway() pregunta dos veces con las ventanitas del sistema.
+        // Deslizar YA fue la confirmación, así que se silencian solo durante
+        // la llamada; todo lo demás (base, Firebase, devolver el inventario)
+        // lo sigue haciendo la función de siempre.
+        var original = window.confirm;
+        window.confirm = function () { return true; };
+        try {
+            await deleteLayaway();
+        } catch (e) {
+            console.error('no se pudo borrar:', e);
+            aviso('No se pudo borrar el apartado', 'error');
+        } finally {
+            window.confirm = original;
+        }
+
+        if (typeof closeAllModals === 'function') closeAllModals();
+        cerrar();
+        await cargar();
     }
 
     /* ───────────────────── apartado nuevo ───────────────────── */
@@ -466,7 +589,7 @@
         $('m-a-todos').onclick = function () { verPendientes = false; pintarLista(); raiz.scrollTo({ top: 0, behavior: 'smooth' }); };
 
         // cerrar la hoja arrastrándola hacia abajo
-        ['detalle', 'abono', 'nuevo'].forEach(function (n) {
+        ['detalle', 'abono', 'nuevo', 'borrar'].forEach(function (n) {
             var h = $('m-h-' + n), y0 = null;
             h.addEventListener('touchstart', function (e) {
                 if (!e.target.closest('.m-asa') && !e.target.closest('header')) return;
