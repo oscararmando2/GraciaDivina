@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracia-divina-v16';  // v16: Firebase manda, fuera el botón de sincronizar
+const CACHE_NAME = 'gracia-divina-v17';  // v17: nunca se borra un apartado nuevo
 const SW_DEBUG_MODE = false;  // Set to false in production
 
 const STATIC_ASSETS = [

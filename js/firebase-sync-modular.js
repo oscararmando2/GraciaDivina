@@ -401,17 +401,28 @@ function handleRemoteData(collection, key, data) {
  * a propósito, para que un problema de lectura nunca pueda vaciar el
  * catálogo ni el historial.
  *
- * Firebase manda. Lo que ya no está allá, se va de aquí.
+ * Firebase manda: lo que se borró allá se va de aquí. Pero un apartado
+ * recién hecho en este equipo NO puede perderse, así que hay tres filtros.
  *
- * Un apartado sin firebaseKey se respeta: se creó en este equipo y
- * todavía no sube. En cuanto sube, uploadSingle le guarda su clave
- * ('local_<id>' es la que usa esta app, y solo se guarda si el envío
- * salió bien), así que tener clave significa que estuvo en Firebase.
+ * 1. Sin firebaseKey no se toca: todavía no sube.
+ * 2. Pasado el primer vistazo, solo se borra una clave que ya se haya
+ *    visto en Firebase antes. Si nunca apareció, puede ser que apenas se
+ *    esté subiendo: no se toca. (El primer vistazo sí limpia los
+ *    huérfanos; para eso está, para soltar lo borrado desde otro equipo.)
+ * 3. Nada creado o modificado en los últimos minutos se toca, aunque
+ *    cumpla lo demás. Es el margen para que una subida lenta termine.
  *
- * Antes se excluían las claves 'local_...' por creerlas falsas. Eso
- * dejaba a los teléfonos sin poder soltar apartados ya borrados, que es
- * justo lo que pasaba: todos los registros llevan ese formato.
+ * Sin el filtro 2 y 3 se perdían los apartados nuevos: se creaban, y el
+ * aviso de Firebase llegaba antes de que la subida acabara.
  */
+const GRACIA_MS = 5 * 60 * 1000;
+let primerVistazo = true;
+const clavesVistas = new Set();
+
+function recienTocado(l) {
+    const t = Date.parse(l.updatedAt || l.date || '') || 0;
+    return t > 0 && (Date.now() - t) < GRACIA_MS;
+}
 
 async function podarBorradosRemotos(coleccionFirebase, clavesRemotas) {
     if (coleccionFirebase !== 'apartados') return;
@@ -429,7 +440,18 @@ async function podarBorradosRemotos(coleccionFirebase, clavesRemotas) {
     try {
         const locales = await db.getAllLayaways();
         const vivas = new Set(clavesRemotas);
-        const sobran = locales.filter((l) => !!l.firebaseKey && !vivas.has(l.firebaseKey));
+
+        const sobran = locales.filter((l) => {
+            if (!l.firebaseKey) return false;              // aún no sube
+            if (vivas.has(l.firebaseKey)) return false;    // sigue en Firebase
+            if (recienTocado(l)) return false;             // demasiado nuevo
+            if (!primerVistazo && !clavesVistas.has(l.firebaseKey)) return false;
+            return true;
+        });
+
+        clavesRemotas.forEach((k) => clavesVistas.add(k));
+        primerVistazo = false;
+
         if (!sobran.length) return;
 
         for (const l of sobran) {

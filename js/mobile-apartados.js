@@ -471,7 +471,7 @@
             '<div class="m-cuerpo">' +
               '<div class="m-campo"><label>Nombre del cliente *</label>' +
                 '<input type="text" id="m-n-nombre" placeholder="Nombre completo" autocomplete="name"></div>' +
-              '<div class="m-campo"><label>Teléfono</label>' +
+              '<div class="m-campo"><label>Teléfono *</label>' +
                 '<input type="tel" id="m-n-tel" inputmode="tel" placeholder="10 dígitos"></div>' +
               '<div class="m-sec">Productos</div>' +
               '<div id="m-n-prods"></div>' +
@@ -486,6 +486,7 @@
         $('m-h-nuevo').querySelectorAll('[data-cerrar]').forEach(function (b) { b.onclick = cerrar; });
         $('m-n-mas').onclick = function () { nProds.push({ n: '', p: '', c: 1 }); pintarProds(); };
         $('m-n-nombre').oninput = resumen;
+        $('m-n-tel').oninput = resumen;
         $('m-n-abono').oninput = resumen;
         $('m-n-ok').onclick = crear;
         pintarProds();
@@ -536,10 +537,14 @@
         var ok = $('m-n-ok');
         if (ok) {
             var nom = (($('m-n-nombre') || {}).value || '').trim();
+            // El teléfono es obligatorio: createManualLayaway rechaza el
+            // apartado sin él. Antes el botón se habilitaba igual y el
+            // apartado no se creaba, sin que quedara claro por qué.
+            var tel = (($('m-n-tel') || {}).value || '').trim();
             var completos = nProds.length > 0 && nProds.every(function (p) {
                 return p.n.trim() && (parseFloat(p.p) || 0) > 0 && (parseInt(p.c, 10) || 0) > 0;
             });
-            ok.disabled = !(nom && completos && tot > 0 && ab <= tot);
+            ok.disabled = !(nom && tel && completos && tot > 0 && ab <= tot);
         }
     }
 
