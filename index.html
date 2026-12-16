@@ -991,17 +991,57 @@
     
     <!-- Service Worker Registration y Ajustes para Windows 7 -->
     <script>
-        // Registrar Service Worker para funcionalidad PWA
+        // Registrar Service Worker y mantener la app al día sola.
+        // Sin esto hay que borrar el caché a mano para ver los cambios.
         if ('serviceWorker' in navigator) {
+            let recargando = false;
+
+            // cuando el service worker nuevo toma el control
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (recargando) return;
+                recargando = true;
+
+                // Nunca se recarga a media venta: se perdería el carrito.
+                const vendiendo = (typeof state !== 'undefined' && state.cart && state.cart.length > 0)
+                    || document.querySelector('.modal.active');
+
+                if (vendiendo) {
+                    avisarVersionNueva();
+                } else {
+                    window.location.reload();
+                }
+            });
+
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('./sw.js')
                     .then(registration => {
                         console.log('ServiceWorker registrado:', registration.scope);
+                        registration.update();
+                        // revisar cada 30 min y al volver a la app
+                        setInterval(() => registration.update(), 30 * 60 * 1000);
+                        document.addEventListener('visibilitychange', () => {
+                            if (!document.hidden) registration.update();
+                        });
                     })
                     .catch(error => {
                         console.log('Error al registrar ServiceWorker:', error);
                     });
             });
+
+            function avisarVersionNueva() {
+                if (document.getElementById('aviso-version')) return;
+                const a = document.createElement('div');
+                a.id = 'aviso-version';
+                a.style.cssText = 'position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));' +
+                    'z-index:100000;padding:14px 18px;border-radius:16px;background:#0A0A0A;color:#fff;' +
+                    'border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 40px rgba(0,0,0,.5);' +
+                    'display:flex;align-items:center;gap:12px;font-size:.9rem';
+                a.innerHTML = '<span style="flex:1">Hay una versión nueva de la app</span>' +
+                    '<button style="padding:9px 15px;border-radius:999px;border:none;' +
+                    'background:linear-gradient(145deg,#F0D9A0,#C9A456);color:#2A1F06;font-weight:600;cursor:pointer">Actualizar</button>';
+                a.querySelector('button').onclick = () => window.location.reload();
+                document.body.appendChild(a);
+            }
         }
 
         // Fix para altura de viewport en Windows 7 y navegadores antiguos
