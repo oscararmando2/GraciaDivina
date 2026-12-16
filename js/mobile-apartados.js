@@ -476,8 +476,9 @@
               '<div class="m-sec">Productos</div>' +
               '<div id="m-n-prods"></div>' +
               '<button class="m-mas" id="m-n-mas">＋ Agregar otro producto</button>' +
-              '<div class="m-campo" style="margin-top:20px"><label>Abono inicial</label>' +
-                '<input type="number" id="m-n-abono" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div>' +
+              '<div class="m-campo" style="margin-top:20px">' +
+                '<label>Abono inicial <span style="opacity:.5;font-weight:400">· opcional</span></label>' +
+                '<input type="number" id="m-n-abono" inputmode="decimal" min="0" step="0.01" placeholder="Vacío si no ha abonado"></div>' +
               '<div class="m-resumen" id="m-n-res"></div>' +
             '</div>' +
             '<div class="m-pie"><button class="m-btn" data-cerrar>Cancelar</button>' +

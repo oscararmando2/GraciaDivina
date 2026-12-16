@@ -1513,12 +1513,17 @@ async function createLayaway() {
         return;
     }
     
-    if (initialPayment <= 0) {
-        showToast('Ingresa un monto inicial', 'warning');
+    if (initialPayment < 0) {
+        showToast('El abono no puede ser negativo', 'warning');
         return;
     }
     
     const total = state.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+    if (initialPayment > total) {
+        showToast('El abono no puede ser mayor al total', 'warning');
+        return;
+    }
     const totalCost = state.cart.reduce((sum, item) => sum + ((item.cost || 0) * item.quantity), 0);
     
     const layaway = {
@@ -1541,11 +1546,11 @@ async function createLayaway() {
         totalProfit: total - totalCost,
         totalPaid: initialPayment,
         pendingAmount: total - initialPayment,
-        payments: [{
+        payments: initialPayment > 0 ? [{
             amount: initialPayment,
             paymentMethod: 'efectivo',
             date: new Date().toISOString()
-        }]
+        }] : []
     };
     
     try {
@@ -2481,13 +2486,18 @@ async function createManualLayaway() {
         return;
     }
     
-    if (initialPayment <= 0) {
-        showToast('Ingresa un monto inicial', 'warning');
+    if (initialPayment < 0) {
+        showToast('El abono no puede ser negativo', 'warning');
         return;
     }
     
     const total = items.reduce((sum, item) => sum + item.subtotal, 0);
-    
+
+    if (initialPayment > total) {
+        showToast('El abono no puede ser mayor al total', 'warning');
+        return;
+    }
+
     const layaway = {
         customerName,
         customerPhone,
@@ -2498,11 +2508,11 @@ async function createManualLayaway() {
         totalProfit: 0,
         totalPaid: initialPayment,
         pendingAmount: total - initialPayment,
-        payments: [{
+        payments: initialPayment > 0 ? [{
             amount: initialPayment,
             paymentMethod: 'efectivo',
             date: new Date().toISOString()
-        }],
+        }] : [],
         isManual: true // Mark as manual layaway
     };
     
@@ -3012,6 +3022,17 @@ function telefonoWhatsApp(telefono) {
     return d;                                           // ya trae otra lada
 }
 
+/* Fecha de un abono, tal como la va a leer la clienta: "16 dic 2026, 02:15 p.m.".
+   Si el registro viejo no trae fecha, se dice en vez de inventar una. */
+function fechaDeAbono(iso) {
+    const d = iso ? new Date(iso) : null;
+    if (!d || isNaN(d.getTime())) return 'Sin fecha registrada';
+    return new Intl.DateTimeFormat('es-MX', {
+        day: 'numeric', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+    }).format(d);
+}
+
 function dibujarCuentaApartado(layaway) {
     const W = 1000;
     const M = 70;                       // margen
@@ -3023,7 +3044,8 @@ function dibujarCuentaApartado(layaway) {
     // la altura realmente usada. Así ningún dato queda fuera, sin importar
     // cuántos productos traiga el apartado.
     const c = document.createElement('canvas');
-    c.width = W; c.height = 1200 + items.length * 56;
+    const pagos = (layaway.payments || []).filter(function (p) { return Number(p.amount) > 0; });
+    c.width = W; c.height = 1300 + items.length * 56 + pagos.length * 46;
     const x = c.getContext('2d');
 
     const SERIF = '"Playfair Display", Georgia, serif';
@@ -3108,7 +3130,29 @@ function dibujarCuentaApartado(layaway) {
         x.textAlign = 'left';
     }
     renglon('Total del apartado', formatCurrency(layaway.total));
-    renglon('Abonado', formatCurrency(abonado));
+
+    // historial de abonos, con la fecha de cada uno
+    if (pagos.length) {
+        y += 54;
+        x.fillStyle = '#737373'; x.font = '600 17px ' + SANS; x.letterSpacing = '2px';
+        x.fillText(pagos.length === 1 ? 'ABONO' : 'ABONOS', M, y);
+        x.letterSpacing = '0px';
+        pagos.forEach(function (pg, i) {
+            y += 42;
+            x.fillStyle = '#525252'; x.font = '400 23px ' + SANS;
+            x.fillText(String(i + 1) + '.  ' + fechaDeAbono(pg.date), M + 6, y);
+            x.fillStyle = '#0A0A0A'; x.font = '500 24px ' + SANS;
+            x.textAlign = 'right';
+            x.fillText(formatCurrency(Number(pg.amount || 0)), W - M, y);
+            x.textAlign = 'left';
+        });
+        y += 20;
+        x.strokeStyle = '#E8E8E8';
+        x.beginPath(); x.moveTo(M, y); x.lineTo(W - M, y); x.stroke();
+        y -= 12;
+    }
+
+    renglon(pagos.length ? 'Total abonado' : 'Abonado', formatCurrency(abonado), true);
 
     // saldo pendiente, destacado en negro
     if (pendiente > 0) {
