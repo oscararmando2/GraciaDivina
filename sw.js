@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracia-divina-v8';  // v8: el menú de celular se ve
+const CACHE_NAME = 'gracia-divina-v9';  // v9: tema oscuro en todo el celular
 const SW_DEBUG_MODE = false;  // Set to false in production
 
 const STATIC_ASSETS = [
@@ -6,8 +6,10 @@ const STATIC_ASSETS = [
     './index.html',
     './manifest.json',
     './css/styles.css',
+    './css/mobile-tema.css',
     './css/mobile-apartados.css',
     './js/app.js',
+    './js/mobile-tema.js',
     './js/mobile-apartados.js',
     './js/db.js',
     './js/firebase-sync-modular.js',  // Added firebase sync file

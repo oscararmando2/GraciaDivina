@@ -1,0 +1,328 @@
+/* ═══════════════════════════════════════════════════════════════════
+   TEMA DE CELULAR · oscuro, vidrio esmerilado y oro
+   El blanco y negro plano se veía apagado en el teléfono. Esta capa
+   lleva a TODAS las pantallas el mismo lenguaje que ya tienen los
+   apartados. Solo por debajo de 768px: en escritorio no cambia nada.
+   ═══════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 768px) {
+
+  :root {
+    --oro-1: #F0D9A0;
+    --oro-2: #C9A456;
+    --oro-3: #8C6E32;
+    --vidrio: rgba(255, 255, 255, 0.055);
+    --linea: rgba(255, 255, 255, 0.10);
+    --tenue: rgba(255, 255, 255, 0.50);
+    --fondo: #070707;
+  }
+
+  html, body { background: var(--fondo) !important; color: #fff !important; }
+
+  /* el resplandor de fondo, igual que en apartados */
+  body::before {
+    content: "";
+    position: fixed;
+    top: -240px; left: 50%;
+    width: 580px; height: 580px;
+    margin-left: -290px;
+    background: radial-gradient(circle, rgba(201,164,86,.17) 0%, rgba(201,164,86,.05) 44%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app-container, .main-content, .page, .content-area { background: transparent !important; }
+  .page { position: relative; z-index: 1; }
+
+  /* ——— cabecera ——— */
+  .mobile-header {
+    background: rgba(7, 7, 7, 0.82) !important;
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+    border-bottom: 1px solid var(--linea) !important;
+    color: #fff !important;
+  }
+  .mobile-header .mobile-header-title,
+  .mobile-header h1, .mobile-header h2 { color: #fff !important; }
+  .mobile-header-hamburger {
+    background: var(--vidrio) !important;
+    border: 1px solid var(--linea) !important;
+  }
+  .mobile-header-hamburger span { background: #fff !important; }
+  .mobile-header-hamburger:active { background: rgba(240,217,160,.14) !important; border-color: rgba(240,217,160,.45) !important; }
+
+  /* ——— menú lateral ——— */
+  .sidebar {
+    background: rgba(12, 12, 12, 0.94) !important;
+    backdrop-filter: blur(30px) saturate(150%);
+    -webkit-backdrop-filter: blur(30px) saturate(150%);
+    border-right: 1px solid var(--linea) !important;
+  }
+  .sidebar .logo, .sidebar .logo * { color: #fff !important; }
+  .sidebar .nav-item {
+    color: rgba(255,255,255,.62) !important;
+    border-radius: 13px;
+    margin: 2px 10px;
+    transition: background .25s ease, color .25s ease;
+  }
+  .sidebar .nav-item:active { background: rgba(255,255,255,.07) !important; }
+  .sidebar .nav-item.active {
+    background: linear-gradient(145deg, var(--oro-1), var(--oro-2)) !important;
+    color: #2A1F06 !important;
+    box-shadow: 0 8px 22px rgba(201,164,86,.28);
+  }
+  .sidebar .nav-item.active * { color: #2A1F06 !important; }
+  .sidebar .nav-badge {
+    background: #2A1F06 !important; color: var(--oro-1) !important;
+  }
+  .sidebar .nav-item.active .nav-badge { background: #2A1F06 !important; color: var(--oro-1) !important; }
+  .sidebar-footer, .sidebar-footer * { color: var(--tenue) !important; }
+  .sidebar-overlay { background: rgba(0,0,0,.6) !important; backdrop-filter: blur(4px); }
+
+  /* ——— títulos ——— */
+  .page-header h1, .page-header h2, .page-header h3,
+  .pos-header h2, .products-page-header h2 {
+    color: #fff !important;
+    font-family: var(--font-display, Georgia, serif);
+    letter-spacing: -.02em;
+  }
+  h1, h2, h3, h4, h5, h6 { color: #fff !important; }
+  p, span, label, td, th, li, div { color: inherit; }
+
+  /* ——— tarjetas de vidrio: lo que arma casi todas las pantallas ——— */
+  .summary-card, .report-card, .report-section, .settings-section,
+  .card, .stat-card, .product-card, .sale-card, .date-filter,
+  .checkout-summary, .pos-cart-full, .products-page-container {
+    background: var(--vidrio) !important;
+    border: 1px solid var(--linea) !important;
+    border-radius: 20px !important;
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: 0 10px 28px rgba(0,0,0,.34) !important;
+    color: #fff !important;
+  }
+
+  /* iconos: disco metálico en vez de cuadro negro */
+  .summary-card .card-icon, .report-card .report-icon, .stat-card .card-icon {
+    background: linear-gradient(145deg, #FFFFFF 0%, #D2D2D2 42%, #8E8E8E 100%) !important;
+    border-radius: 50% !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.95),
+                inset 0 -3px 6px rgba(0,0,0,.3),
+                0 6px 16px rgba(0,0,0,.4) !important;
+  }
+
+  /* etiquetas y cifras */
+  .card-label, .report-label, .summary-label, .stat-label {
+    color: var(--tenue) !important;
+    font-size: .64rem !important;
+    letter-spacing: .18em !important;
+    text-transform: uppercase;
+  }
+  .card-value, .report-value, .stat-value, .summary-value, .total-value {
+    font-family: var(--font-display, Georgia, serif) !important;
+    background: linear-gradient(170deg, #FFFFFF 0%, #FFF8E6 46%, var(--oro-2) 100%);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent !important;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* ——— campos ——— */
+  .form-input, .form-textarea, .form-select, select, textarea,
+  input[type="text"], input[type="number"], input[type="tel"],
+  input[type="date"], input[type="search"], input[type="email"],
+  .search-input, .date-input {
+    background: rgba(255,255,255,.05) !important;
+    border: 1px solid var(--linea) !important;
+    border-radius: 14px !important;
+    color: #fff !important;
+    font-size: 16px !important;
+  }
+  .form-input:focus, .form-textarea:focus, select:focus, input:focus, .search-input:focus {
+    border-color: rgba(240,217,160,.5) !important;
+    background: rgba(240,217,160,.06) !important;
+    outline: none !important;
+  }
+  ::placeholder { color: rgba(255,255,255,.3) !important; }
+  select option { background: #151515; color: #fff; }
+  .form-group label, .checkbox-label, .settings-section label {
+    color: var(--tenue) !important;
+  }
+  .search-container, .search-container-wrapper { background: transparent !important; }
+  .search-icon { color: var(--tenue) !important; }
+
+  /* ——— botones ——— */
+  .btn {
+    border-radius: 15px !important;
+    font-weight: 600;
+    transition: transform .22s cubic-bezier(.34,1.3,.64,1), background .22s ease;
+  }
+  .btn:active { transform: scale(.96); }
+  .btn-primary, .btn-checkout-main {
+    background: linear-gradient(145deg, var(--oro-1), var(--oro-2)) !important;
+    color: #2A1F06 !important;
+    border: none !important;
+    box-shadow: 0 10px 26px rgba(201,164,86,.3) !important;
+  }
+  .btn-primary *, .btn-checkout-main * { color: #2A1F06 !important; }
+  .btn-secondary, .btn-info, .btn-outline {
+    background: var(--vidrio) !important;
+    border: 1px solid var(--linea) !important;
+    color: #fff !important;
+  }
+  .btn-icon { background: var(--vidrio) !important; border: 1px solid var(--linea) !important; color: #fff !important; }
+  .btn-danger, .btn-icon.delete { color: #fff !important; }
+
+  /* pestañas de categoría */
+  .category-tab {
+    background: var(--vidrio) !important;
+    border: 1px solid var(--linea) !important;
+    color: var(--tenue) !important;
+    border-radius: 999px !important;
+  }
+  .category-tab.active {
+    background: linear-gradient(145deg, var(--oro-1), var(--oro-2)) !important;
+    color: #2A1F06 !important;
+    border-color: transparent !important;
+  }
+
+  /* ——— punto de venta ——— */
+  .pos-container-full, .pos-cart { background: transparent !important; }
+  .cart-item, .checkout-item {
+    background: var(--vidrio) !important;
+    border: 1px solid var(--linea) !important;
+    border-radius: 15px !important;
+    color: #fff !important;
+  }
+  .summary-row { color: var(--tenue) !important; border-color: var(--linea) !important; }
+  .summary-row.total, .summary-row.total * { color: #fff !important; }
+  .summary-row.total .summary-value {
+    font-family: var(--font-display, Georgia, serif) !important;
+    -webkit-text-fill-color: transparent;
+  }
+  .btn-checkout-large {
+    border-radius: 17px !important;
+    border: 1px solid var(--linea) !important;
+    background: var(--vidrio) !important;
+    color: #fff !important;
+  }
+  .btn-checkout-large.primary, #checkout-btn {
+    background: linear-gradient(145deg, var(--oro-1), var(--oro-2)) !important;
+    color: #2A1F06 !important; border-color: transparent !important;
+  }
+  .btn-checkout-large.primary *, #checkout-btn * { color: #2A1F06 !important; }
+  .cart-empty, .empty-state { color: var(--tenue) !important; }
+  .empty-icon { filter: grayscale(1) opacity(.45); }
+
+  /* ——— tablas y listas ——— */
+  table, .products-table { color: #fff !important; }
+  thead th { color: var(--tenue) !important; border-color: var(--linea) !important; background: transparent !important; }
+  tbody td { border-color: rgba(255,255,255,.07) !important; color: rgba(255,255,255,.85) !important; }
+  tbody tr:active { background: rgba(255,255,255,.05) !important; }
+
+  /* ——— ventanas ——— */
+  .modal {
+    background: rgba(17,17,17,.95) !important;
+    border: 1px solid var(--linea) !important;
+    border-radius: 24px !important;
+    backdrop-filter: blur(30px) saturate(150%);
+    -webkit-backdrop-filter: blur(30px) saturate(150%);
+    color: #fff !important;
+  }
+  .modal-overlay, .modal-backdrop { background: rgba(0,0,0,.62) !important; backdrop-filter: blur(5px); }
+  .modal-header, .modal-footer { border-color: var(--linea) !important; }
+  .modal-header h2, .modal-header h3 { color: #fff !important; }
+
+  /* ——— avisos ——— */
+  .toast { background: rgba(17,17,17,.95) !important; color: #fff !important; border: 1px solid var(--linea) !important; }
+
+  /* ——— lo que seguía pintado de blanco ——— */
+  /* el título de la cabecera usa su propia clase */
+  .mobile-header-text, .mobile-header-icon { color: #fff !important; }
+
+  /* contenedores que traían fondo blanco fijo */
+  .sales-table-container, .table-container, .products-table-container,
+  .layaway-detail-content, .report-breakdown {
+    background: var(--vidrio) !important;
+    border: 1px solid var(--linea) !important;
+    border-radius: 18px !important;
+    color: #fff !important;
+  }
+  table, tbody, thead, tr, th, td { background: transparent !important; }
+  tbody tr:nth-child(even) { background: rgba(255,255,255,.025) !important; }
+
+  /* la ventana de verdad es .modal-content */
+  .modal-content {
+    background: rgba(17,17,17,.96) !important;
+    border: 1px solid var(--linea) !important;
+    border-radius: 24px !important;
+    backdrop-filter: blur(30px) saturate(150%);
+    -webkit-backdrop-filter: blur(30px) saturate(150%);
+    color: #fff !important;
+  }
+  .modal-content h1, .modal-content h2, .modal-content h3,
+  .modal-content h4, .modal-content label { color: #fff !important; }
+  .modal-content p, .modal-content span, .modal-content div { color: inherit; }
+
+  /* bloques gris claro de los formularios */
+  .checkbox-group, .checkout-totals, .change-display, .form-row,
+  .manual-product-row > div, .payment-summary, .total-display,
+  .layaway-form, .layaway-balance, .pending-display, .amount-display,
+  .summary-box, .info-box, .detail-box {
+    background: rgba(255,255,255,.04) !important;
+    border-color: var(--linea) !important;
+    color: #fff !important;
+    border-radius: 15px !important;
+  }
+  .checkbox-group label, .checkbox-label { color: rgba(255,255,255,.8) !important; }
+  .change-display, .change-display * { color: #fff !important; }
+
+  /* ——— punto de venta, productos y configuración ——— */
+  .cart-header, .cart-items, .cart-items-large,
+  .cart-summary, .cart-summary-large, .cart-actions, .cart-actions-large,
+  .pos-header, .products-page-header, .products-filters-bar,
+  .search-container-wrapper, .pos-cart-header {
+    background: transparent !important;
+    border-color: var(--linea) !important;
+    color: #fff !important;
+  }
+  .cart-summary, .cart-summary-large {
+    background: var(--vidrio) !important;
+    border: 1px solid var(--linea) !important;
+    border-radius: 18px !important;
+  }
+  .cart-header *, .pos-header *, .products-page-header * { color: #fff !important; }
+
+  /* el hueco de la foto del producto */
+  .product-image, .product-img, .product-thumb {
+    background: rgba(255,255,255,.05) !important;
+    border: 1px solid var(--linea) !important;
+    border-radius: 14px !important;
+  }
+  .product-card .product-name, .product-card .product-price { color: #fff !important; }
+  .product-card .product-stock, .product-card .product-owner { color: var(--tenue) !important; }
+
+  /* etiquetas de dueña y botón de borrar */
+  .owner-tag, .tag, .chip {
+    background: var(--vidrio) !important;
+    border: 1px solid var(--linea) !important;
+    color: #fff !important;
+  }
+  .btn-danger {
+    background: var(--vidrio) !important;
+    border: 1px solid rgba(255,255,255,.25) !important;
+    color: #fff !important;
+    box-shadow: none !important;
+  }
+
+  /* ——— aparecer al hacer scroll ——— */
+  .mv-rev {
+    opacity: 0;
+    transform: translateY(26px) scale(.98);
+    transition: opacity .55s cubic-bezier(.22,.9,.3,1), transform .55s cubic-bezier(.22,.9,.3,1);
+  }
+  .mv-rev.visible { opacity: 1; transform: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mv-rev { opacity: 1 !important; transform: none !important; }
+  }
+}
