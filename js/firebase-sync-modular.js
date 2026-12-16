@@ -401,26 +401,35 @@ function handleRemoteData(collection, key, data) {
  * a propósito, para que un problema de lectura nunca pueda vaciar el
  * catálogo ni el historial.
  *
- * Solo se tocan los registros con una clave de verdad de Firebase. Se
- * respetan dos casos:
- *   - sin clave: creado aquí y todavía sin subir
- *   - clave 'local_...': la app la pone cuando la subida no devolvió una
- *     clave real. Parece sincronizado pero no lo está, y borrarlo se
- *     llevaría un apartado que nadie más tiene. (De ahí salía el registro
- *     basura 'local_undefined' que quedó dando vueltas.)
+ * Firebase manda. Lo que ya no está allá, se va de aquí.
+ *
+ * Un apartado sin firebaseKey se respeta: se creó en este equipo y
+ * todavía no sube. En cuanto sube, uploadSingle le guarda su clave
+ * ('local_<id>' es la que usa esta app, y solo se guarda si el envío
+ * salió bien), así que tener clave significa que estuvo en Firebase.
+ *
+ * Antes se excluían las claves 'local_...' por creerlas falsas. Eso
+ * dejaba a los teléfonos sin poder soltar apartados ya borrados, que es
+ * justo lo que pasaba: todos los registros llevan ese formato.
  */
-function claveDeFirebaseReal(k) {
-    return !!k && !String(k).startsWith('local_');
-}
 
 async function podarBorradosRemotos(coleccionFirebase, clavesRemotas) {
     if (coleccionFirebase !== 'apartados') return;
     if (!db || !db.isReady) return;
 
+    // Primero sube lo que este equipo tenga sin subir. Si se podara antes,
+    // un apartado creado sin internet se perdería al reconectar.
+    if (!subidaInicialLista) {
+        for (let i = 0; i < 16 && !subidaInicialLista; i++) {
+            await new Promise((r) => setTimeout(r, 500));
+        }
+        if (!subidaInicialLista) return;   // mejor no tocar nada
+    }
+
     try {
         const locales = await db.getAllLayaways();
         const vivas = new Set(clavesRemotas);
-        const sobran = locales.filter((l) => claveDeFirebaseReal(l.firebaseKey) && !vivas.has(l.firebaseKey));
+        const sobran = locales.filter((l) => !!l.firebaseKey && !vivas.has(l.firebaseKey));
         if (!sobran.length) return;
 
         for (const l of sobran) {
@@ -432,6 +441,18 @@ async function podarBorradosRemotos(coleccionFirebase, clavesRemotas) {
             });
         }
         fbDebug.log(`🧹 Apartados borrados en otro equipo: ${sobran.length}`);
+
+        // Repintar. Sin esto la pantalla seguía mostrando los apartados y el
+        // saldo viejo aunque ya no estuvieran en la base: ese era el motivo
+        // de que pareciera que no se borraba nada.
+        try {
+            if (window.mApartados && typeof window.mApartados.recargar === 'function') {
+                await window.mApartados.recargar();
+            }
+            if (typeof loadLayaways === 'function') await loadLayaways();
+            if (typeof updateLayawayBadge === 'function') await updateLayawayBadge();
+            if (typeof updateSalesSummary === 'function') await updateSalesSummary();
+        } catch (e) { fbDebug.error('Error al repintar tras podar:', e); }
     } catch (error) {
         fbDebug.error('Error al podar apartados borrados:', error);
     }
@@ -648,6 +669,8 @@ async function deleteFromLocal(collection, firebaseKey) {
 /**
  * Upload local data to Firebase
  */
+let subidaInicialLista = false;
+
 async function uploadLocalData() {
     if (!firebaseDb || !isLoggedIn || !db || !db.isReady) return;
     
@@ -753,6 +776,8 @@ async function uploadLocalData() {
     } catch (error) {
         fbDebug.error('Error uploading local data:', error);
     }
+
+    subidaInicialLista = true;
 }
 
 /**
@@ -777,47 +802,10 @@ function startAutoSync() {
 /**
  * Create floating sync button
  */
-function createSyncButton() {
-    const btn = document.createElement('button');
-    btn.id = 'sync-now-btn';
-    btn.innerHTML = '🔄';
-    btn.title = 'Sincronizar ahora';
-    btn.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:9999;' +
-        'background:linear-gradient(135deg,#8B5CF6 0%,#7C3AED 100%);' +
-        'color:white;border:none;width:48px;height:48px;border-radius:50%;' +
-        'font-size:20px;display:flex;align-items:center;justify-content:center;' +
-        'cursor:pointer;box-shadow:0 4px 15px rgba(139,92,246,0.4);' +
-        'transition:all 0.3s ease;';
-    
-    btn.onmouseover = () => {
-        btn.style.transform = 'scale(1.05)';
-        btn.style.boxShadow = '0 6px 20px rgba(139,92,246,0.5)';
-    };
-    
-    btn.onmouseout = () => {
-        btn.style.transform = 'scale(1)';
-        btn.style.boxShadow = '0 4px 15px rgba(139,92,246,0.4)';
-    };
-    
-    btn.onclick = () => {
-        btn.style.animation = 'spin 1s linear infinite';
-        btn.disabled = true;
-        
-        if (isLoggedIn) {
-            uploadLocalData();
-        }
-        
-        setTimeout(() => {
-            location.reload();
-        }, RELOAD_DELAY_MS);
-    };
-    
-    const style = document.createElement('style');
-    style.textContent = '@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }';
-    document.head.appendChild(style);
-    
-    document.body.appendChild(btn);
-}
+/* El botón flotante de sincronizar se quitó: solo subía y recargaba la
+   página, lo mismo que recargar a mano, y tapaba los botones de abajo.
+   La app ya sincroniza sola. */
+
 
 // ========================================
 // INITIALIZATION
@@ -827,7 +815,6 @@ function createSyncButton() {
  * Initialize when DOM is ready
  */
 document.addEventListener('DOMContentLoaded', () => {
-    createSyncButton();
     
     setTimeout(async () => {
         const initialized = await initFirebase();

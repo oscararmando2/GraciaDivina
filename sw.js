@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracia-divina-v15';  // v15: el rescate siempre dispara
+const CACHE_NAME = 'gracia-divina-v16';  // v16: Firebase manda, fuera el botón de sincronizar
 const SW_DEBUG_MODE = false;  // Set to false in production
 
 const STATIC_ASSETS = [
