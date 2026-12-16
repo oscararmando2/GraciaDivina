@@ -1,8 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════════
    TEMA DE CELULAR · el movimiento
-   Hace que las tarjetas de todas las pantallas aparezcan al entrar en
-   pantalla, y que la cabecera se marque al bajar. Solo pinta: no toca
-   ningún dato.
+   Las tarjetas aparecen al entrar en pantalla.
+
+   Regla de oro: nada puede quedarse invisible. Si el disparador falla
+   por lo que sea, el contenido se muestra igual. Antes no era así y
+   secciones enteras se veían como un cuadro negro.
    ═══════════════════════════════════════════════════════════════════ */
 (function () {
     'use strict';
@@ -14,6 +16,32 @@
         '.product-card', '.sale-card', '.stat-card', '.date-filter', '.cart-item'
     ].join(',');
 
+    var RESCATE_MS = 1800;      // si a este tiempo sigue oculto, se muestra
+    var tRescate = null;
+
+    function mostrar(el) {
+        el.style.transitionDelay = '0ms';
+        el.classList.add('visible');
+    }
+
+    /* revela lo que esté dentro de la pantalla */
+    function revelarEnPantalla() {
+        var alto = window.innerHeight;
+        document.querySelectorAll('.mv-rev:not(.visible)').forEach(function (c) {
+            var r = c.getBoundingClientRect();
+            if (r.bottom > -60 && r.top < alto + 60) mostrar(c);
+        });
+    }
+
+    /* red final: pase lo que pase, nada se queda oculto */
+    function rescate() {
+        document.querySelectorAll('.mv-rev:not(.visible)').forEach(mostrar);
+    }
+    function programarRescate() {
+        clearTimeout(tRescate);
+        tRescate = setTimeout(rescate, RESCATE_MS);
+    }
+
     var mirador = ('IntersectionObserver' in window)
         ? new IntersectionObserver(function (es) {
             es.forEach(function (e) {
@@ -21,7 +49,7 @@
                 e.target.classList.add('visible');
                 mirador.unobserve(e.target);
             });
-        }, { rootMargin: '0px 0px -2% 0px', threshold: 0.06 })
+        }, { rootMargin: '0px 0px -2% 0px', threshold: 0.04 })
         : null;
 
     function preparar() {
@@ -33,36 +61,36 @@
             el.style.transitionDelay = Math.min(n, 7) * 50 + 'ms';
             n++;
             if (mirador) mirador.observe(el);
-            else el.classList.add('visible');
+            else mostrar(el);
         });
+        if (n) {
+            // lo que ya está a la vista no espera al observador
+            requestAnimationFrame(revelarEnPantalla);
+            programarRescate();
+        }
     }
 
-    // al cargar, al cambiar de sección y cuando la app repinta una lista
+    /* el scroll puede ocurrir en la ventana o dentro de un contenedor */
+    var tScroll;
+    function alHacerScroll() {
+        clearTimeout(tScroll);
+        tScroll = setTimeout(function () { revelarEnPantalla(); programarRescate(); }, 110);
+    }
+
     function enganchar() {
         preparar();
         document.querySelectorAll('.nav-item').forEach(function (b) {
-            b.addEventListener('click', function () { setTimeout(preparar, 220); });
+            b.addEventListener('click', function () { setTimeout(preparar, 200); });
         });
         var destino = document.querySelector('.main-content') || document.body;
-        new MutationObserver(function () { preparar(); }).observe(destino, { childList: true, subtree: true });
-    }
+        new MutationObserver(preparar).observe(destino, { childList: true, subtree: true });
 
-    /* Lo mismo para el resto de pantallas: si el scroll va rápido, el
-       observador no alcanza y quedan tarjetas invisibles. */
-    var t2;
-    window.addEventListener('scroll', function () {
-        clearTimeout(t2);
-        t2 = setTimeout(function () {
-            var alto = window.innerHeight;
-            document.querySelectorAll('.mv-rev:not(.visible)').forEach(function (c) {
-                var r = c.getBoundingClientRect();
-                if (r.bottom > -40 && r.top < alto + 40) {
-                    c.style.transitionDelay = '0ms';
-                    c.classList.add('visible');
-                }
-            });
-        }, 130);
-    }, { passive: true, capture: true });
+        // capture:true alcanza también el scroll de cualquier contenedor interno
+        window.addEventListener('scroll', alHacerScroll, { passive: true, capture: true });
+        document.addEventListener('scroll', alHacerScroll, { passive: true, capture: true });
+        window.addEventListener('resize', revelarEnPantalla, { passive: true });
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) rescate(); });
+    }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', enganchar);
     else enganchar();

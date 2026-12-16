@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracia-divina-v13';  // v13: los borrados llegan a todos los equipos
+const CACHE_NAME = 'gracia-divina-v14';  // v14: nada se queda invisible
 const SW_DEBUG_MODE = false;  // Set to false in production
 
 const STATIC_ASSETS = [
