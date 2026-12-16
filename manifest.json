@@ -4,13 +4,19 @@
   "description": "Sistema Punto de Venta para boutique de ropa y accesorios",
   "start_url": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
-  "background_color": "#FDFBF7",
-  "theme_color": "#8B5CF6",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "background_color": "#FFFFFF",
+  "theme_color": "#111111",
   "orientation": "any",
   "scope": "./",
   "lang": "es",
-  "categories": ["business", "shopping"],
+  "categories": [
+    "business",
+    "shopping"
+  ],
   "prefer_related_applications": false,
   "icons": [
     {
@@ -82,14 +88,24 @@
       "short_name": "Venta",
       "description": "Iniciar una nueva venta",
       "url": "/?page=pos",
-      "icons": [{ "src": "icons/icon-96x96.png", "sizes": "96x96" }]
+      "icons": [
+        {
+          "src": "icons/icon-96x96.png",
+          "sizes": "96x96"
+        }
+      ]
     },
     {
       "name": "Productos",
       "short_name": "Productos",
       "description": "Ver catálogo de productos",
       "url": "/?page=products",
-      "icons": [{ "src": "icons/icon-96x96.png", "sizes": "96x96" }]
+      "icons": [
+        {
+          "src": "icons/icon-96x96.png",
+          "sizes": "96x96"
+        }
+      ]
     }
   ]
 }
