@@ -480,6 +480,7 @@
                 '<label>Abono inicial <span style="opacity:.5;font-weight:400">· opcional</span></label>' +
                 '<input type="number" id="m-n-abono" inputmode="decimal" min="0" step="0.01" placeholder="Vacío si no ha abonado"></div>' +
               '<div class="m-resumen" id="m-n-res"></div>' +
+              '<div class="m-error" id="m-n-err" hidden></div>' +
             '</div>' +
             '<div class="m-pie"><button class="m-btn" data-cerrar>Cancelar</button>' +
               '<button class="m-btn oro" id="m-n-ok" disabled>Crear apartado</button></div>';
@@ -489,6 +490,7 @@
         $('m-n-nombre').oninput = resumen;
         $('m-n-tel').oninput = resumen;
         $('m-n-abono').oninput = resumen;
+        $('m-h-nuevo').addEventListener('input', limpiarError);
         $('m-n-ok').onclick = crear;
         pintarProds();
         abrir('nuevo');
@@ -545,12 +547,55 @@
             var completos = nProds.length > 0 && nProds.every(function (p) {
                 return p.n.trim() && (parseFloat(p.p) || 0) > 0 && (parseInt(p.c, 10) || 0) > 0;
             });
-            ok.disabled = !(nom && tel && completos && tot > 0 && ab <= tot);
+            ok.disabled = false;
         }
+    }
+
+    /* Muestra el problema DENTRO de la hoja y deja todo lo escrito en su
+       lugar. Antes el aviso salia como notificacion y la hoja se cerraba,
+       asi que se perdia el apartado entero y habia que teclearlo de nuevo. */
+    function errorEnHoja(texto) {
+        var e = $('m-n-err');
+        if (!e) { aviso(texto, 'error'); return; }
+        e.textContent = texto;
+        e.hidden = false;
+        e.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    function limpiarError() { var e = $('m-n-err'); if (e) e.hidden = true; }
+
+    /* Lo mismo que revisa el formulario de siempre, pero aqui, antes de
+       llamarlo, para poder decirlo sin cerrar nada. El abono puede ir en
+       cero o vacio: eso es un apartado sin enganche, no un error. */
+    function queFalta() {
+        var nom = ($('m-n-nombre').value || '').trim();
+        var tel = ($('m-n-tel').value || '').trim();
+        if (!nom) return 'Escribe el nombre de la clienta.';
+        if (!tel) return 'Escribe el teléfono, lo necesita para mandarle la cuenta por WhatsApp.';
+        if (!nProds.length) return 'Agrega al menos un producto.';
+        var malo = 0;
+        var tot = 0;
+        for (var i = 0; i < nProds.length; i++) {
+            var p = nProds[i];
+            var pre = parseFloat(p.p) || 0, can = parseInt(p.c, 10) || 0;
+            if (!p.n.trim() || pre <= 0 || can <= 0) { malo = i + 1; break; }
+            tot += pre * can;
+        }
+        if (malo) return 'Al producto ' + malo + ' le falta nombre, precio o cantidad.';
+        if (tot <= 0) return 'El total del apartado no puede ser cero.';
+        var ab = parseFloat($('m-n-abono').value);
+        if (isNaN(ab)) ab = 0;
+        if (ab < 0) return 'El abono no puede ser negativo.';
+        if (ab > tot) return 'El abono (' + money(ab) + ') es mayor al total (' + money(tot) + ').';
+        return '';
     }
 
     async function crear() {
         var ok = $('m-n-ok');
+        limpiarError();
+
+        var falta = queFalta();
+        if (falta) { errorEnHoja(falta); return; }   // la hoja NO se cierra
+
         ok.disabled = true; ok.textContent = 'Creando…';
         try {
             // se llenan los campos del formulario de siempre y se usa su función
@@ -573,13 +618,25 @@
             $('manual-layaway-customer-phone').value = ($('m-n-tel').value || '').trim();
             $('manual-layaway-initial-payment').value = $('m-n-abono').value || 0;
 
-            await createManualLayaway();
-            if (typeof closeAllModals === 'function') closeAllModals();
-            cerrar();
-            await cargar();
+            var cuantosAntes = (await db.getAllLayaways()).length;
+            var listo = await createManualLayaway();
+            // si la funcion es vieja y no contesta, se comprueba contando
+            if (listo !== true) {
+                listo = (await db.getAllLayaways()).length > cuantosAntes;
+            }
+
+            if (listo) {
+                if (typeof closeAllModals === 'function') closeAllModals();
+                cerrar();
+                await cargar();
+            } else {
+                if (typeof closeAllModals === 'function') closeAllModals();
+                errorEnHoja('No se pudo guardar. Revisa los datos; no se borró nada de lo que escribiste.');
+            }
         } catch (e) {
             console.error('no se pudo crear el apartado:', e);
-            aviso('No se pudo crear el apartado', 'error');
+            if (typeof closeAllModals === 'function') closeAllModals();
+            errorEnHoja('No se pudo guardar el apartado. Lo que escribiste sigue aquí.');
         }
         ok.disabled = false; ok.textContent = 'Crear apartado';
     }
