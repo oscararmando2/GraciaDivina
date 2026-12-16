@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracia-divina-v2';  // Incremented version for new changes
+const CACHE_NAME = 'gracia-divina-v3';  // v3: rebranding blanco y negro
 const SW_DEBUG_MODE = false;  // Set to false in production
 
 const STATIC_ASSETS = [

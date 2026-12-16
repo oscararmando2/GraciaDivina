@@ -4,39 +4,39 @@
 
 /* CSS Variables */
 :root {
-    /* Primary Colors */
-    --primary: #8B5CF6;
-    --primary-light: #A78BFA;
-    --primary-dark: #7C3AED;
-    
-    /* Secondary Colors */
-    --secondary: #EC4899;
-    --secondary-light: #F472B6;
-    
-    /* Accent Colors */
-    --accent-gold: #F59E0B;
-    --accent-rose: #F43F5E;
-    
-    /* Neutral Colors */
+    /* ——— Tinta (antes morado) ——— */
+    --primary: #111111;
+    --primary-light: #333333;
+    --primary-dark: #000000;
+
+    /* ——— Secundario: carbón, para los degradados ——— */
+    --secondary: #2B2B2B;
+    --secondary-light: #4A4A4A;
+
+    /* ——— Acentos: también en gris ——— */
+    --accent-gold: #1A1A1A;
+    --accent-rose: #3A3A3A;
+
+    /* ——— Neutros (grises puros, sin tinte azul) ——— */
     --white: #FFFFFF;
-    --cream: #FDFBF7;
-    --gray-50: #F9FAFB;
-    --gray-100: #F3F4F6;
-    --gray-200: #E5E7EB;
-    --gray-300: #D1D5DB;
-    --gray-400: #9CA3AF;
-    --gray-500: #6B7280;
-    --gray-600: #4B5563;
-    --gray-700: #374151;
-    --gray-800: #1F2937;
-    --gray-900: #111827;
-    
-    /* Status Colors */
-    --success: #10B981;
-    --warning: #F59E0B;
-    --danger: #EF4444;
-    --info: #3B82F6;
-    
+    --cream: #FFFFFF;
+    --gray-50: #FAFAFA;
+    --gray-100: #F4F4F4;
+    --gray-200: #E8E8E8;
+    --gray-300: #D4D4D4;
+    --gray-400: #A3A3A3;
+    --gray-500: #737373;
+    --gray-600: #525252;
+    --gray-700: #3A3A3A;
+    --gray-800: #1F1F1F;
+    --gray-900: #0A0A0A;
+
+    /* ——— Estados: se distinguen por peso y forma, no por color ——— */
+    --success: #111111;
+    --warning: #525252;
+    --danger: #000000;
+    --info: #3A3A3A;
+
     /* Typography */
     --font-display: 'Playfair Display', Georgia, serif;
     --font-body: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -58,9 +58,9 @@
     
     /* Shadows */
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-    --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    --shadow-md: 0 2px 10px rgba(0, 0, 0, 0.06);
+    --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.08);
+    --shadow-xl: 0 20px 52px rgba(0, 0, 0, 0.10);
     
     /* Layout */
     --sidebar-width: 260px;
@@ -299,7 +299,7 @@ h4 { font-size: 1.125rem; }
 }
 
 .nav-item.active {
-    background: linear-gradient(90deg, rgba(139, 92, 246, 0.1) 0%, transparent 100%);
+    background: linear-gradient(90deg, rgba(17, 17, 17, 0.1) 0%, transparent 100%);
     color: var(--primary);
     border-left-color: var(--primary);
 }
@@ -334,12 +334,12 @@ h4 { font-size: 1.125rem; }
 
 .status-dot.online {
     background: var(--success);
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.2);
 }
 
 .status-dot.offline {
     background: var(--danger);
-    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+    box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.2);
 }
 
 /* ========================================
@@ -436,7 +436,7 @@ h4 { font-size: 1.125rem; }
 .search-input:focus {
     outline: none;
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+    box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.1);
 }
 
 .search-icon {
@@ -805,7 +805,7 @@ h4 { font-size: 1.125rem; }
 }
 
 .btn-success {
-    background: linear-gradient(135deg, var(--success) 0%, #059669 100%);
+    background: linear-gradient(135deg, var(--success) 0%, #2B2B2B 100%);
     color: var(--white);
 }
 
@@ -820,7 +820,7 @@ h4 { font-size: 1.125rem; }
 }
 
 .btn-danger:hover:not(:disabled) {
-    background: #DC2626;
+    background: #000000;
 }
 
 .btn-info {
@@ -829,7 +829,7 @@ h4 { font-size: 1.125rem; }
 }
 
 .btn-info:hover:not(:disabled) {
-    background: #2563EB;
+    background: #3A3A3A;
     transform: translateY(-1px);
     box-shadow: var(--shadow-md);
 }
@@ -968,12 +968,12 @@ h4 { font-size: 1.125rem; }
 }
 
 .btn-icon.edit:hover {
-    background: rgba(139, 92, 246, 0.1);
+    background: rgba(17, 17, 17, 0.1);
     color: var(--primary);
 }
 
 .btn-icon.delete:hover {
-    background: rgba(239, 68, 68, 0.1);
+    background: rgba(17, 17, 17, 0.1);
     color: var(--danger);
 }
 
@@ -1133,7 +1133,7 @@ h4 { font-size: 1.125rem; }
 .form-textarea:focus {
     outline: none;
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+    box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.1);
 }
 
 .form-textarea {
@@ -1342,7 +1342,7 @@ h4 { font-size: 1.125rem; }
 
 .payment-option.selected {
     border-color: var(--primary);
-    background: rgba(139, 92, 246, 0.05);
+    background: rgba(17, 17, 17, 0.05);
 }
 
 .payment-option input {
@@ -1797,7 +1797,7 @@ h4 { font-size: 1.125rem; }
 
 .btn-camera-scan:hover {
     border-color: var(--primary);
-    background: rgba(139, 92, 246, 0.05);
+    background: rgba(17, 17, 17, 0.05);
 }
 
 /* Cart Actions Row */
@@ -1814,7 +1814,7 @@ h4 { font-size: 1.125rem; }
 }
 
 .btn-apartado {
-    background: linear-gradient(135deg, var(--accent-gold) 0%, #D97706 100%);
+    background: linear-gradient(135deg, var(--accent-gold) 0%, #2B2B2B 100%);
     color: var(--white);
 }
 
@@ -1870,7 +1870,7 @@ h4 { font-size: 1.125rem; }
 
 .checkbox-label input:checked + span,
 .checkbox-label:has(input:checked) {
-    background: rgba(139, 92, 246, 0.1);
+    background: rgba(17, 17, 17, 0.1);
     border-color: var(--primary);
 }
 
@@ -2020,12 +2020,12 @@ h4 { font-size: 1.125rem; }
 }
 
 .layaway-status.pending {
-    background: rgba(245, 158, 11, 0.1);
+    background: rgba(17, 17, 17, 0.1);
     color: var(--warning);
 }
 
 .layaway-status.completed {
-    background: rgba(16, 185, 129, 0.1);
+    background: rgba(17, 17, 17, 0.1);
     color: var(--success);
 }
 
@@ -2153,7 +2153,7 @@ h4 { font-size: 1.125rem; }
 }
 
 .report-card.warning {
-    background: rgba(245, 158, 11, 0.1);
+    background: rgba(17, 17, 17, 0.1);
 }
 
 .report-label {
@@ -2256,7 +2256,7 @@ h4 { font-size: 1.125rem; }
 .owner-badge {
     display: inline-block;
     padding: var(--spacing-xs) var(--spacing-sm);
-    background: rgba(139, 92, 246, 0.1);
+    background: rgba(17, 17, 17, 0.1);
     color: var(--primary);
     border-radius: var(--radius-full);
     font-size: 0.75rem;
@@ -3292,14 +3292,14 @@ h4 { font-size: 1.125rem; }
     .layaway-pending-amount {
         font-size: 0.9375rem;
         font-weight: 600;
-        background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(245, 158, 11, 0.08) 100%);
-        color: #d97706;
+        background: linear-gradient(135deg, rgba(17, 17, 17, 0.15) 0%, rgba(17, 17, 17, 0.08) 100%);
+        color: #2b2b2b;
         padding: var(--spacing-sm) var(--spacing-md);
         border-radius: var(--radius-lg);
         display: inline-flex;
         align-items: center;
         gap: var(--spacing-xs);
-        border: 1px solid rgba(245, 158, 11, 0.2);
+        border: 1px solid rgba(17, 17, 17, 0.2);
     }
     
     /* ========================================
@@ -3730,22 +3730,22 @@ h4 { font-size: 1.125rem; }
 
 .sync-status-indicator.syncing {
     color: var(--info);
-    background: rgba(59, 130, 246, 0.1);
+    background: rgba(17, 17, 17, 0.1);
 }
 
 .sync-status-indicator.synced {
     color: var(--success);
-    background: rgba(16, 185, 129, 0.1);
+    background: rgba(17, 17, 17, 0.1);
 }
 
 .sync-status-indicator.offline {
     color: var(--warning);
-    background: rgba(245, 158, 11, 0.1);
+    background: rgba(17, 17, 17, 0.1);
 }
 
 .sync-status-indicator.error {
     color: var(--danger);
-    background: rgba(239, 68, 68, 0.1);
+    background: rgba(17, 17, 17, 0.1);
 }
 
 /* Animación de sincronización */
@@ -3803,3 +3803,179 @@ h4 { font-size: 1.125rem; }
         max-width: none !important;
     }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   BLANCO Y NEGRO · capa de refinamiento
+   Va al final a propósito: ajusta la presentación sin tocar la
+   estructura ni el comportamiento de la app.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ——— Tipografía: jerarquía por peso y espaciado, no por color ——— */
+.page-header h1, .modal-header h2, .pos-header h2, .sidebar-header h1 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    color: var(--gray-900);
+}
+.card-label, .nav-text, .category-tab, .layaway-status,
+.stock-badge, .payment-badge, .owner-badge, .category-badge {
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-size: 0.68rem;
+    font-weight: 600;
+}
+.card-value, .product-price, .cart-item-total, .breakdown-value {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--gray-900);
+}
+
+/* ——— Superficies: línea fina en vez de sombra pesada ——— */
+.card, .product-card, .modal-content, .cart-items, .cart-summary,
+.products-table-container, .sales-table-container, .layaway-form {
+    border: 1px solid var(--gray-200);
+    box-shadow: none;
+    background: var(--white);
+}
+.card:hover, .product-card:hover {
+    border-color: var(--gray-900);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+}
+.card-icon, .product-emoji, .empty-icon, .toast-icon, .product-info-emoji {
+    filter: grayscale(1);
+}
+
+/* ——— Botones: negro sólido o contorno fino ——— */
+.btn-primary, .btn-checkout, .btn-checkout-large, .btn-checkout-main, .btn-success {
+    background: var(--gray-900);
+    color: var(--white);
+    border: 1px solid var(--gray-900);
+}
+.btn-primary:hover, .btn-checkout:hover, .btn-checkout-large:hover,
+.btn-checkout-main:hover, .btn-success:hover {
+    background: var(--white);
+    color: var(--gray-900);
+}
+.btn-secondary, .btn-info, .btn-apartado {
+    background: var(--white);
+    color: var(--gray-900);
+    border: 1px solid var(--gray-300);
+}
+.btn-secondary:hover, .btn-info:hover, .btn-apartado:hover {
+    border-color: var(--gray-900);
+    background: var(--gray-50);
+}
+/* Destructivo: no se pinta de rojo, se marca con línea doble */
+.btn-danger, .btn-clear-cart {
+    background: var(--white);
+    color: var(--gray-900);
+    border: 1px solid var(--gray-900);
+    box-shadow: inset 0 -3px 0 var(--gray-900);
+}
+.btn-danger:hover, .btn-clear-cart:hover {
+    background: var(--gray-900);
+    color: var(--white);
+}
+
+/* ——— Campos: foco con anillo negro ——— */
+.form-input, .form-textarea, .select-input, .search-input, .search-input-large,
+.qty-input, .date-input, .discount-input, .large-input {
+    border: 1px solid var(--gray-300);
+    background: var(--white);
+    color: var(--gray-900);
+}
+.form-input:focus, .form-textarea:focus, .select-input:focus,
+.search-input:focus, .search-input-large:focus, .qty-input:focus,
+.date-input:focus, .discount-input:focus, .large-input:focus {
+    border-color: var(--gray-900);
+    box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.08);
+    outline: none;
+}
+
+/* ——— Navegación: el activo es negro ——— */
+.nav-item.active, .category-tab.active {
+    background: var(--gray-900);
+    color: var(--white);
+    border-color: var(--gray-900);
+}
+.nav-item.active .nav-icon, .nav-item.active .nav-text { color: var(--white); }
+.category-tab {
+    border: 1px solid var(--gray-300);
+    background: var(--white);
+    color: var(--gray-700);
+}
+
+/* ——— Estados sin color: relleno = urgente, contorno = aviso ——— */
+.product-stock, .stock-badge, .layaway-status, .payment-badge {
+    border-radius: var(--radius-full);
+    padding: 3px 10px;
+    border: 1px solid var(--gray-300);
+    background: var(--white);
+    color: var(--gray-600);
+    display: inline-block;
+}
+.product-stock.out, .stock-badge.out, .layaway-status.pending {
+    background: var(--gray-900);
+    border-color: var(--gray-900);
+    color: var(--white);
+}
+.product-stock.low, .stock-badge.low {
+    border-color: var(--gray-900);
+    border-style: dashed;
+    color: var(--gray-900);
+}
+.layaway-status.completed, .payment-badge.paid {
+    background: var(--gray-100);
+    border-color: var(--gray-300);
+    color: var(--gray-900);
+}
+
+/* ——— Avisos: barra lateral en vez de fondo de color ——— */
+.toast {
+    background: var(--gray-900);
+    color: var(--white);
+    border: none;
+    border-left: 4px solid var(--white);
+}
+.toast.error   { border-left-style: double; border-left-width: 6px; }
+.toast.success { border-left-style: solid; }
+
+/* ——— Encabezado y barra lateral ——— */
+.mobile-header, .sidebar {
+    background: var(--white);
+    border-color: var(--gray-200);
+    color: var(--gray-900);
+}
+.mobile-header-title, .mobile-header-text { color: var(--gray-900); }
+.status-dot { background: var(--gray-900); }
+.connection-status, .sync-status-indicator { color: var(--gray-600); }
+
+/* ——— Tablas ——— */
+.products-table thead th, .sales-table thead th {
+    background: var(--gray-50);
+    color: var(--gray-600);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.68rem;
+    border-bottom: 1px solid var(--gray-300);
+}
+.products-table tbody tr:hover, .sales-table tbody tr:hover { background: var(--gray-50); }
+
+@media print {
+    .sidebar, .mobile-header, .btn, .nav-menu, .toast-container { display: none !important; }
+    body { background: #fff; }
+}
+
+/* ——— Emojis en monocromo: la app queda 100% blanco y negro ——— */
+.mobile-header-icon,
+.sidebar-header .logo-icon,
+.btn-icon,
+.nav-icon,
+.cart-item-remove,
+button[class*="sync"],
+.breakdown-label,
+.modal-header h2 { filter: grayscale(1); }
+
+/* el botón flotante de sincronizar */
+button:not([class]) { filter: grayscale(1); }
