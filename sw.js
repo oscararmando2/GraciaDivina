@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracia-divina-v7';  // v7: la app se actualiza sola
+const CACHE_NAME = 'gracia-divina-v8';  // v8: el menú de celular se ve
 const SW_DEBUG_MODE = false;  // Set to false in production
 
 const STATIC_ASSETS = [
