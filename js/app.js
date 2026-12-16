@@ -240,7 +240,7 @@ function initializeUI() {
     document.getElementById('confirm-payment').addEventListener('click', confirmLayawayPayment);
     document.getElementById('complete-layaway-btn').addEventListener('click', completeLayaway);
     document.getElementById('delete-layaway-btn').addEventListener('click', deleteLayaway);
-    document.getElementById('export-layaway-pdf').addEventListener('click', exportLayawayPDF);
+    document.getElementById('send-layaway-image').addEventListener('click', sendLayawayImage);
     document.getElementById('add-products-to-layaway').addEventListener('click', openAddProductsToLayawayModal);
     document.getElementById('add-another-product-btn').addEventListener('click', addAnotherProductToLayaway);
     document.getElementById('confirm-add-products-layaway').addEventListener('click', confirmAddProductsToLayaway);
@@ -1937,8 +1937,8 @@ async function viewLayawayDetails(layawayId) {
     document.getElementById('complete-layaway-btn').disabled = layaway.pendingAmount > 0;
     document.getElementById('complete-layaway-btn').style.display = layaway.status === 'pending' ? '' : 'none';
     document.getElementById('delete-layaway-btn').style.display = layaway.status === 'pending' ? '' : 'none';
-    // Export PDF is always visible
-    document.getElementById('export-layaway-pdf').style.display = '';
+    // El botón de mandar imagen siempre está visible
+    document.getElementById('send-layaway-image').style.display = '';
     
     openModal('layaway-detail-modal');
 }
@@ -2088,6 +2088,8 @@ async function deleteLayaway() {
     }
 }
 
+/* Ya no está en la interfaz: lo reemplazó sendLayawayImage().
+   Se conserva por si se quiere volver a ofrecer la impresión. */
 function exportLayawayPDF() {
     if (!state.currentLayaway) return;
     
@@ -2986,3 +2988,207 @@ window.openWhatsApp = openWhatsApp;
 window.removeManualProductRow = removeManualProductRow;
 window.removeAddProductRow = removeAddProductRow;
 window.loadLayaways = loadLayaways; // Exposed for Firebase sync to trigger reloads
+
+/* ═══════════════════════════════════════════════════════════════════
+   MANDAR LA CUENTA POR WHATSAPP COMO IMAGEN
+   Dibuja el estado de cuenta del apartado en un canvas y lo manda.
+   En celular abre el menú de compartir con la imagen ya adjunta; en
+   computadora la descarga y abre el chat con el mensaje escrito.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* 10 dígitos -> 52XXXXXXXXXX, que es lo que pide wa.me para México */
+function telefonoWhatsApp(telefono) {
+    const d = String(telefono || '').replace(/\D/g, '');
+    if (!d) return null;
+    if (d.length === 10) return '52' + d;              // 4492223279
+    if (d.length === 12 && d.startsWith('52')) return d;
+    if (d.length === 13 && d.startsWith('521')) return '52' + d.slice(3);
+    if (d.length === 11 && d.startsWith('1')) return '52' + d.slice(1);
+    return d;                                           // ya trae otra lada
+}
+
+function dibujarCuentaApartado(layaway) {
+    const W = 1000;
+    const M = 70;                       // margen
+    const abonado = (layaway.payments || []).reduce((s, p) => s + Number(p.amount || 0), 0);
+    const pendiente = Number(layaway.pendingAmount || 0);
+    const items = layaway.items || [];
+
+    // Se dibuja en un lienzo con holgura de sobra y al final se recorta a
+    // la altura realmente usada. Así ningún dato queda fuera, sin importar
+    // cuántos productos traiga el apartado.
+    const c = document.createElement('canvas');
+    c.width = W; c.height = 1200 + items.length * 56;
+    const x = c.getContext('2d');
+
+    const SERIF = '"Playfair Display", Georgia, serif';
+    const SANS = '"Poppins", system-ui, sans-serif';
+
+    // fondo
+    x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, c.height);
+
+    // franja negra superior
+    const g = x.createLinearGradient(0, 0, W, 240);
+    g.addColorStop(0, '#202020'); g.addColorStop(.55, '#0A0A0A'); g.addColorStop(1, '#171717');
+    x.fillStyle = g; x.fillRect(0, 0, W, 240);
+
+    x.fillStyle = 'rgba(255,255,255,.55)';
+    x.font = '500 20px ' + SANS;
+    x.letterSpacing = '6px';
+    x.fillText('ESTADO DE CUENTA', M, 72);
+    x.letterSpacing = '0px';
+
+    x.fillStyle = '#FFFFFF';
+    x.font = '600 62px ' + SERIF;
+    x.fillText('Gracia Divina', M, 150);
+
+    x.fillStyle = 'rgba(255,255,255,.45)';
+    x.font = '400 20px ' + SANS;
+    x.fillText(formatDateTime(new Date().toISOString()), M, 196);
+
+    let y = 316;
+    // cliente
+    x.fillStyle = '#737373'; x.font = '600 18px ' + SANS; x.letterSpacing = '3px';
+    x.fillText('CLIENTE', M, y); x.letterSpacing = '0px';
+    x.fillStyle = '#0A0A0A'; x.font = '600 40px ' + SERIF;
+    x.fillText(layaway.customerName || '', M, y + 48);
+    x.fillStyle = '#525252'; x.font = '400 22px ' + SANS;
+    x.fillText(layaway.customerPhone || '', M, y + 84);
+    y += 140;
+
+    // encabezado de la lista
+    x.strokeStyle = '#E8E8E8'; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(M, y); x.lineTo(W - M, y); x.stroke();
+    y += 34;
+    x.fillStyle = '#737373'; x.font = '600 17px ' + SANS; x.letterSpacing = '2px';
+    x.fillText('PRODUCTO', M, y);
+    x.textAlign = 'right'; x.fillText('IMPORTE', W - M, y); x.textAlign = 'left';
+    x.letterSpacing = '0px';
+    y += 18;
+
+    // productos
+    items.forEach(function (it) {
+        y += 38;
+        x.fillStyle = '#0A0A0A'; x.font = '400 25px ' + SANS;
+        let nombre = String(it.name || '');
+        while (x.measureText(nombre).width > W - M * 2 - 220 && nombre.length > 4) {
+            nombre = nombre.slice(0, -2);
+        }
+        if (nombre !== it.name) nombre += '…';
+        x.fillText(nombre, M, y);
+        if (Number(it.quantity) > 1) {
+            const w = x.measureText(nombre).width;
+            x.fillStyle = '#A3A3A3'; x.font = '400 21px ' + SANS;
+            x.fillText('  × ' + it.quantity, M + w, y);
+        }
+        x.fillStyle = '#0A0A0A'; x.font = '500 25px ' + SANS;
+        x.textAlign = 'right';
+        x.fillText(formatCurrency(it.subtotal != null ? it.subtotal : it.price * it.quantity), W - M, y);
+        x.textAlign = 'left';
+        y += 18;
+    });
+
+    // totales
+    y += 26;
+    x.strokeStyle = '#E8E8E8';
+    x.beginPath(); x.moveTo(M, y); x.lineTo(W - M, y); x.stroke();
+    function renglon(etiqueta, valor, fuerte) {
+        y += fuerte ? 56 : 46;
+        x.fillStyle = fuerte ? '#0A0A0A' : '#525252';
+        x.font = (fuerte ? '600 26px ' : '400 24px ') + SANS;
+        x.fillText(etiqueta, M, y);
+        x.textAlign = 'right';
+        x.font = (fuerte ? '600 30px ' : '400 26px ') + (fuerte ? SERIF : SANS);
+        x.fillText(valor, W - M, y);
+        x.textAlign = 'left';
+    }
+    renglon('Total del apartado', formatCurrency(layaway.total));
+    renglon('Abonado', formatCurrency(abonado));
+
+    // saldo pendiente, destacado en negro
+    if (pendiente > 0) {
+        y += 34;
+        const alto = 120;
+        const gb = x.createLinearGradient(M, y, W - M, y + alto);
+        gb.addColorStop(0, '#202020'); gb.addColorStop(.55, '#0A0A0A'); gb.addColorStop(1, '#171717');
+        x.fillStyle = gb;
+        if (x.roundRect) { x.beginPath(); x.roundRect(M, y, W - M * 2, alto, 16); x.fill(); }
+        else x.fillRect(M, y, W - M * 2, alto);
+        x.fillStyle = 'rgba(255,255,255,.55)'; x.font = '600 18px ' + SANS; x.letterSpacing = '4px';
+        x.fillText('TE RESTA POR PAGAR', M + 34, y + 46); x.letterSpacing = '0px';
+        x.fillStyle = '#FFFFFF'; x.font = '600 52px ' + SERIF;
+        x.textAlign = 'right'; x.fillText(formatCurrency(pendiente), W - M - 34, y + 88); x.textAlign = 'left';
+        y += alto;
+    } else {
+        y += 46;
+        x.fillStyle = '#0A0A0A'; x.font = '600 34px ' + SERIF;
+        x.fillText('Apartado liquidado. ¡Gracias!', M, y);
+    }
+
+    // pie
+    y += 62;
+    x.fillStyle = '#A3A3A3'; x.font = '400 19px ' + SANS;
+    x.fillText('Gracias por su compra · Gracia Divina', M, y);
+
+    // recortar a lo que de verdad se ocupó
+    const alto = Math.ceil(y + 44);
+    const final = document.createElement('canvas');
+    final.width = W; final.height = alto;
+    const fx = final.getContext('2d');
+    fx.fillStyle = '#FFFFFF'; fx.fillRect(0, 0, W, alto);
+    fx.drawImage(c, 0, 0, W, alto, 0, 0, W, alto);
+    return final;
+}
+
+async function sendLayawayImage() {
+    const layaway = state.currentLayaway;
+    if (!layaway) return;
+
+    try {
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+
+        const lienzo = dibujarCuentaApartado(layaway);
+        const blob = await new Promise(function (res) { lienzo.toBlob(res, 'image/png'); });
+        if (!blob) { showToast('No se pudo generar la imagen', 'error'); return; }
+
+        const limpio = String(layaway.customerName || 'cliente')
+            .normalize('NFD').replace(/[̀-ͯ]/g, '')
+            .replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
+        const nombreArchivo = 'apartado-' + (limpio || 'cliente') + '.png';
+        const archivo = new File([blob], nombreArchivo, { type: 'image/png' });
+
+        const tel = telefonoWhatsApp(layaway.customerPhone);
+        const pendiente = Number(layaway.pendingAmount || 0);
+        const texto = 'Hola ' + (layaway.customerName || '') + ', le comparto el estado de su apartado en Gracia Divina.' +
+            (pendiente > 0 ? ' Saldo pendiente: ' + formatCurrency(pendiente) + '.' : ' ¡Su apartado ya está liquidado!') +
+            ' ¡Gracias!';
+
+        // Celular: menú de compartir con la imagen ya adjunta
+        if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+            try {
+                await navigator.share({ files: [archivo], text: texto });
+                showToast('Elige WhatsApp y mándasela al cliente', 'success');
+                return;
+            } catch (e) {
+                if (e && e.name === 'AbortError') return;   // el usuario canceló
+            }
+        }
+
+        // Computadora: se descarga la imagen y se abre el chat
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = nombreArchivo;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+
+        if (tel) {
+            window.open('https://wa.me/' + tel + '?text=' + encodeURIComponent(texto), '_blank', 'noopener');
+            showToast('Imagen descargada. Adjúntala en el chat que se abrió', 'info');
+        } else {
+            showToast('Imagen descargada. Este apartado no tiene teléfono guardado', 'warning');
+        }
+    } catch (err) {
+        console.error('Error al mandar la imagen del apartado:', err);
+        showToast('No se pudo preparar la imagen', 'error');
+    }
+}

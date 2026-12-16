@@ -4045,3 +4045,145 @@ button:not([class]) { filter: grayscale(1); }
     /* Subirlo: en la pantalla de venta tapaba el botón de Apartado */
     #sync-now-btn { bottom: 92px !important; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   APARTADOS · blanco y negro con lujo
+   El monocromo plano se veía apagado. Aquí el negro es profundo, con
+   brillo, y los metales dan el acento que antes daba el color.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ——— Tarjetas de resumen: negro profundo con destello ——— */
+#page-layaways .layaways-summary-cards .summary-card {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(145deg, #202020 0%, #0A0A0A 52%, #171717 100%);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: var(--radius-xl);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.30),
+                inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    color: var(--white);
+    padding: var(--spacing-lg);
+}
+/* destello diagonal que recorre la tarjeta cada tantos segundos */
+#page-layaways .layaways-summary-cards .summary-card::after {
+    content: "";
+    position: absolute;
+    top: -130%; left: -45%;
+    width: 55%; height: 360%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.13), transparent);
+    transform: rotate(18deg);
+    animation: destelloApartado 7s ease-in-out infinite;
+    pointer-events: none;
+}
+#page-layaways .layaways-summary-cards .summary-card:nth-child(2)::after { animation-delay: 3.5s; }
+@keyframes destelloApartado {
+    0%, 72% { left: -45%; }
+    100%    { left: 130%; }
+}
+
+/* Icono: disco metálico grabado */
+#page-layaways .layaways-summary-cards .card-icon {
+    background: linear-gradient(145deg, #FFFFFF 0%, #D2D2D2 42%, #8E8E8E 100%);
+    border-radius: 50%;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95),
+                inset 0 -3px 6px rgba(0, 0, 0, 0.32),
+                0 8px 18px rgba(0, 0, 0, 0.45);
+    display: grid;
+    place-items: center;
+    width: 52px; height: 52px;
+    flex: none;
+    position: relative; z-index: 2;
+}
+
+/* Cifra con degradado de plata */
+#page-layaways .layaways-summary-cards .card-value {
+    background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 48%, #B8B8B8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-size: 1.9rem;
+    letter-spacing: -0.02em;
+    position: relative; z-index: 2;
+}
+#page-layaways .layaways-summary-cards .card-label {
+    color: rgba(255, 255, 255, 0.55);
+    position: relative; z-index: 2;
+}
+
+/* ——— Cada apartado: papel fino con filo y barrido de luz ——— */
+#page-layaways .layaway-card {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, #FFFFFF 0%, #FAFAFA 100%);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-lg);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9),
+                0 6px 18px rgba(0, 0, 0, 0.05);
+    transition: transform .4s var(--ease), box-shadow .4s var(--ease), border-color .4s var(--ease);
+}
+/* filo negro a la izquierda cuando aún debe */
+#page-layaways .layaway-card.pending::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: linear-gradient(180deg, #000000, #4A4A4A);
+}
+/* barrido de luz al pasar el cursor */
+#page-layaways .layaway-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 36%, rgba(0, 0, 0, 0.04) 50%, transparent 64%);
+    transform: translateX(-110%);
+    transition: transform .85s var(--ease);
+}
+#page-layaways .layaway-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--gray-900);
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.13);
+}
+#page-layaways .layaway-card:hover::after { transform: translateX(110%); }
+
+#page-layaways .layaway-customer-name {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+#page-layaways .layaway-total {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--gray-900);
+}
+#page-layaways .layaway-pending-amount {
+    font-weight: 600;
+    color: var(--gray-900);
+    border-top: 1px solid var(--gray-200);
+    margin-top: 4px;
+    padding-top: 4px;
+}
+/* Pendiente: negro sólido con halo. Completado: solo contorno. */
+#page-layaways .layaway-status.pending {
+    background: linear-gradient(145deg, #2A2A2A, #000000);
+    border-color: #000;
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+#page-layaways .layaway-status.completed {
+    background: transparent;
+    border-color: var(--gray-400);
+    color: var(--gray-500);
+}
+
+#page-layaways .page-header h2,
+#page-layaways .page-header h1 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #page-layaways .layaways-summary-cards .summary-card::after { animation: none; }
+}
