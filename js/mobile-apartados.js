@@ -193,7 +193,11 @@
                 if (b) b.style.width = b.dataset.pct + '%';
             });
         }
-        function programarRescate() { clearTimeout(tRescate); tRescate = setTimeout(rescate, 1800); }
+        /* igual que en el tema: el rescate no se pospone */
+        function programarRescate() {
+            if (tRescate) return;
+            tRescate = setTimeout(function () { tRescate = null; rescate(); }, 1800);
+        }
         raiz.__rescate = programarRescate;
 
         function revelarVisibles() {
