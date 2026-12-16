@@ -163,6 +163,7 @@
             c.addEventListener('click', function () { verDetalle(Number(c.dataset.id)); });
             if (mirador) mirador.observe(c);
         });
+        if (raiz && raiz.__rescate) raiz.__rescate();
     }
 
     /* ─────────────── scroll trigger: aparecer al entrar ─────────────── */
@@ -182,7 +183,19 @@
         /* Red de seguridad: con un scroll rápido el observador no alcanza a
            disparar y quedaban tarjetas invisibles, o sea huecos negros.
            Al parar de hacer scroll se revela todo lo que esté en pantalla. */
-        var tRevelar;
+        var tRevelar, tRescate;
+        /* red final: pase lo que pase, ninguna tarjeta se queda invisible */
+        function rescate() {
+            raiz.querySelectorAll('.m-card:not(.visible)').forEach(function (c) {
+                c.style.transitionDelay = '0ms';
+                c.classList.add('visible');
+                var b = c.querySelector('.m-barra i');
+                if (b) b.style.width = b.dataset.pct + '%';
+            });
+        }
+        function programarRescate() { clearTimeout(tRescate); tRescate = setTimeout(rescate, 1800); }
+        raiz.__rescate = programarRescate;
+
         function revelarVisibles() {
             var alto = window.innerHeight;
             raiz.querySelectorAll('.m-card:not(.visible)').forEach(function (c) {
@@ -199,6 +212,7 @@
         raiz.addEventListener('scroll', function () {
             clearTimeout(tRevelar);
             tRevelar = setTimeout(revelarVisibles, 130);
+            programarRescate();
             var y = raiz.scrollTop;
             $('m-top').classList.toggle('solida', y > 16);
             raiz.style.setProperty('--brillo', (-y * 0.32) + 'px');
@@ -624,6 +638,27 @@
         document.body.classList.toggle('m-full', dentro);
     }
 
+    /* Salida de emergencia. Abriendo la app con ?reset=apartados se borra la
+       copia local de apartados de ESE equipo. Sirve cuando un teléfono se
+       quedó con datos viejos y no se quiere esperar a que sincronice. No
+       toca Firebase: solo lo guardado en este dispositivo. */
+    async function limpiezaDeEmergencia() {
+        if (location.search.indexOf('reset=apartados') < 0) return false;
+        try {
+            var ls = await db.getAllLayaways();
+            for (var l of ls) {
+                await new Promise(function (ok) {
+                    var st = db.getStore('layaways', 'readwrite');
+                    var rq = st.delete(l.id);
+                    rq.onsuccess = function () { ok(); };
+                    rq.onerror = function () { ok(); };
+                });
+            }
+            aviso('Se borraron ' + ls.length + ' apartados de este equipo', 'success');
+            return true;
+        } catch (e) { console.error('limpieza:', e); return false; }
+    }
+
     function iniciar() {
         if (!movil.matches) return;
         armar();
@@ -636,7 +671,7 @@
         var espera = setInterval(function () {
             if (typeof db !== 'undefined' && db && typeof db.getAllLayaways === 'function') {
                 clearInterval(espera);
-                cargar();
+                limpiezaDeEmergencia().then(cargar);
             }
         }, 400);
         setTimeout(function () { clearInterval(espera); }, 20000);
