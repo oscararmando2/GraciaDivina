@@ -25,7 +25,7 @@ const MOBILE_BREAKPOINT = 768;
 // ========================================
 const state = {
     cart: [],
-    currentPage: 'layaways',   // la app abre en apartados
+    currentPage: 'pos',        // en la compu; en celular se abre en apartados
     selectedProduct: null,
     editingProduct: null,
     currentSale: null,
@@ -93,8 +93,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Initialize UI
         initializeUI();
         
-        // Antes, en celular se saltaba a Ventas porque el Punto de Venta
-        // estaba oculto ahí. Ya no lo está, y la app abre en Apartados.
+        // En la computadora se abre en Punto de Venta, que es donde cobran.
+        // En el celular se usa sobre todo para los apartados, así que ahí
+        // se abre en esa pantalla.
+        if (window.innerWidth <= MOBILE_BREAKPOINT) {
+            navigateTo('layaways');
+        }
         
         // Load initial data (products will load when navigating to Products page)
         await updateSalesSummary();

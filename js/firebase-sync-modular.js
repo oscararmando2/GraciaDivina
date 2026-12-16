@@ -301,17 +301,23 @@ function setupRealtimeListeners() {
     collections.forEach((col) => {
         const collectionRef = modules.ref(firebaseDb, `${rootPath}/${col}`);
         
-        modules.onValue(collectionRef, (snapshot) => {
-            const data = snapshot.val();
-            if (!data) return;
-            
-            fbDebug.log(`📡 Data received for ${col}:`, Object.keys(data).length, 'items');
-            
+        modules.onValue(collectionRef, async (snapshot) => {
+            const data = snapshot.val() || {};
+            const clavesRemotas = Object.keys(data);
+
+            fbDebug.log(`📡 Data received for ${col}:`, clavesRemotas.length, 'items');
+
             // Process each item
-            Object.keys(data).forEach((key) => {
+            clavesRemotas.forEach((key) => {
                 handleRemoteData(col, key, data[key]);
             });
-            
+
+            // Lo que ya no está en Firebase también se va de aquí. Antes, si
+            // alguien borraba un apartado en su teléfono, en los demás seguía
+            // apareciendo: este listener solo miraba lo que existía, y con la
+            // rama vacía ni siquiera entraba.
+            await podarBorradosRemotos(col, clavesRemotas);
+
             // Reload UI for the affected collection
             reloadUIForCollection(col);
         }, (error) => {
@@ -385,6 +391,50 @@ function handleRemoteData(collection, key, data) {
     if (!localCollection) return;
     
     saveToLocal(localCollection, key, data);
+}
+
+/**
+ * Quita de la base local lo que ya no está en Firebase.
+ *
+ * Solo se aplica a los apartados: son los que se borran a mano y los que
+ * se consultan desde varios teléfonos. Productos y ventas se dejan en paz
+ * a propósito, para que un problema de lectura nunca pueda vaciar el
+ * catálogo ni el historial.
+ *
+ * Solo se tocan los registros con una clave de verdad de Firebase. Se
+ * respetan dos casos:
+ *   - sin clave: creado aquí y todavía sin subir
+ *   - clave 'local_...': la app la pone cuando la subida no devolvió una
+ *     clave real. Parece sincronizado pero no lo está, y borrarlo se
+ *     llevaría un apartado que nadie más tiene. (De ahí salía el registro
+ *     basura 'local_undefined' que quedó dando vueltas.)
+ */
+function claveDeFirebaseReal(k) {
+    return !!k && !String(k).startsWith('local_');
+}
+
+async function podarBorradosRemotos(coleccionFirebase, clavesRemotas) {
+    if (coleccionFirebase !== 'apartados') return;
+    if (!db || !db.isReady) return;
+
+    try {
+        const locales = await db.getAllLayaways();
+        const vivas = new Set(clavesRemotas);
+        const sobran = locales.filter((l) => claveDeFirebaseReal(l.firebaseKey) && !vivas.has(l.firebaseKey));
+        if (!sobran.length) return;
+
+        for (const l of sobran) {
+            await new Promise((resolve) => {
+                const store = db.getStore('layaways', 'readwrite');
+                const request = store.delete(l.id);
+                request.onsuccess = () => resolve();
+                request.onerror = () => resolve();
+            });
+        }
+        fbDebug.log(`🧹 Apartados borrados en otro equipo: ${sobran.length}`);
+    } catch (error) {
+        fbDebug.error('Error al podar apartados borrados:', error);
+    }
 }
 
 /**
