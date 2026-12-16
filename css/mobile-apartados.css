@@ -441,3 +441,100 @@
     .m-card { opacity: 1; transform: none; }
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   BORRAR UN APARTADO · deslizando para confirmar
+   Dos pasos deliberados: tocar Borrar abre esta hoja, y hay que
+   deslizar de lado a lado para que se ejecute. Nada de tocar un botón
+   por accidente.
+   ═══════════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+
+  .m-aviso {
+    padding: 18px; border-radius: 18px; margin-bottom: 18px;
+    border: 1px solid rgba(255,255,255,.16);
+    background: rgba(255,255,255,.045);
+  }
+  .m-aviso .t {
+    font-family: var(--font-display, Georgia, serif);
+    font-size: 1.05rem; font-weight: 600; margin-bottom: 8px; color: #fff;
+  }
+  .m-aviso p { margin: 0 0 7px; font-size: .88rem; color: rgba(255,255,255,.62); line-height: 1.5; }
+  .m-aviso p:last-child { margin-bottom: 0; }
+  .m-aviso b { color: #fff; }
+
+  /* la deuda que se va a eliminar */
+  .m-deuda {
+    padding: 18px; border-radius: 18px; margin-bottom: 18px;
+    border: 1px solid rgba(255,255,255,.16);
+    background: rgba(255,255,255,.03);
+    text-align: center;
+  }
+  .m-deuda .et { font-size: .6rem; letter-spacing: .2em; text-transform: uppercase; color: var(--tenue); }
+  .m-deuda .cf {
+    font-family: var(--font-display, Georgia, serif);
+    font-size: 2rem; font-weight: 600; margin-top: 5px; color: #fff;
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+    text-decoration-color: rgba(255,255,255,.4);
+  }
+
+  /* ——— el deslizador ——— */
+  .m-desliza {
+    position: relative;
+    height: 62px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.2);
+    background: rgba(255,255,255,.05);
+    overflow: hidden;
+    touch-action: none;
+    user-select: none; -webkit-user-select: none;
+  }
+  /* lo recorrido se va llenando */
+  .m-desliza .relleno {
+    position: absolute; top: 0; left: 0; bottom: 0;
+    width: 62px;
+    background: linear-gradient(90deg, rgba(255,255,255,.1), rgba(255,255,255,.22));
+    transition: width .25s ease;
+  }
+  .m-desliza.arrastrando .relleno,
+  .m-desliza.arrastrando .pulgar { transition: none; }
+  .m-desliza .leyenda {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding-left: 44px;
+    font-size: .88rem; font-weight: 600; letter-spacing: .04em;
+    color: rgba(255,255,255,.55);
+    pointer-events: none;
+    animation: m-latido 2.2s ease-in-out infinite;
+  }
+  @keyframes m-latido { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+  .m-desliza .pulgar {
+    position: absolute; top: 4px; left: 4px;
+    width: 54px; height: 54px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 1.2rem;
+    background: #FFFFFF;
+    color: #0A0A0A;
+    box-shadow: 0 6px 18px rgba(0,0,0,.5);
+    transition: left .25s cubic-bezier(.3,1.1,.4,1);
+    cursor: grab;
+  }
+  .m-desliza.arrastrando .pulgar { cursor: grabbing; }
+  .m-desliza.listo .leyenda { opacity: 0; animation: none; }
+  .m-desliza.listo .relleno { background: linear-gradient(90deg, #E8E8E8, #FFFFFF); }
+  .m-desliza.listo .pulgar { background: #0A0A0A; color: #fff; }
+
+  .m-nota {
+    margin-top: 14px; text-align: center;
+    font-size: .76rem; color: rgba(255,255,255,.4);
+  }
+
+  /* el botón de borrar en el detalle: contorno, nunca relleno */
+  .m-btn.borrar {
+    flex: 0 0 56px; padding: 16px 0;
+    border: 1px solid rgba(255,255,255,.22) !important;
+    background: transparent !important;
+  }
+}

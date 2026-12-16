@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracia-divina-v10';  // v10: apartados a pantalla completa
+const CACHE_NAME = 'gracia-divina-v11';  // v11: borrar apartado deslizando
 const SW_DEBUG_MODE = false;  // Set to false in production
 
 const STATIC_ASSETS = [
