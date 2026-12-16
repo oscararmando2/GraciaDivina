@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracia-divina-v18';  // v18: abono inicial opcional + fechas en la imagen
+const CACHE_NAME = 'gracia-divina-v19';  // v19: no te saca ni borra lo escrito
 const SW_DEBUG_MODE = false;  // Set to false in production
 
 const STATIC_ASSETS = [

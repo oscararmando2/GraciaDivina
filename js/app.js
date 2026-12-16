@@ -1510,19 +1510,19 @@ async function createLayaway() {
     
     if (!customerName || !customerPhone) {
         showToast('Completa nombre y teléfono', 'warning');
-        return;
+        return false;
     }
     
     if (initialPayment < 0) {
         showToast('El abono no puede ser negativo', 'warning');
-        return;
+        return false;
     }
     
     const total = state.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
     if (initialPayment > total) {
         showToast('El abono no puede ser mayor al total', 'warning');
-        return;
+        return false;
     }
     const totalCost = state.cart.reduce((sum, item) => sum + ((item.cost || 0) * item.quantity), 0);
     
@@ -1579,9 +1579,11 @@ async function createLayaway() {
         await updateLayawayBadge();
         
         showToast('Apartado creado exitosamente', 'success');
+        return true;
     } catch (error) {
         console.error('Error creating layaway:', error);
         showToast('Error al crear apartado', 'error');
+        return false;
     }
 }
 
@@ -2442,7 +2444,7 @@ async function createManualLayaway() {
     
     if (!customerName || !customerPhone) {
         showToast('Completa nombre y teléfono', 'warning');
-        return;
+        return false;
     }
     
     // Get all products
@@ -2478,24 +2480,24 @@ async function createManualLayaway() {
     
     if (hasEmptyFields) {
         showToast('Completa todos los campos de productos', 'warning');
-        return;
+        return false;
     }
     
     if (items.length === 0) {
         showToast('Agrega al menos un producto', 'warning');
-        return;
+        return false;
     }
     
     if (initialPayment < 0) {
         showToast('El abono no puede ser negativo', 'warning');
-        return;
+        return false;
     }
     
     const total = items.reduce((sum, item) => sum + item.subtotal, 0);
 
     if (initialPayment > total) {
         showToast('El abono no puede ser mayor al total', 'warning');
-        return;
+        return false;
     }
 
     const layaway = {
@@ -2533,9 +2535,11 @@ async function createManualLayaway() {
         await updateLayawayBadge();
         
         showToast('Apartado manual creado exitosamente', 'success');
+        return true;
     } catch (error) {
         console.error('Error creating manual layaway:', error);
         showToast('Error al crear apartado manual', 'error');
+        return false;
     }
 }
 
@@ -2662,12 +2666,12 @@ async function confirmAddProductsToLayaway() {
     
     if (hasEmptyFields) {
         showToast('Completa todos los campos de productos', 'warning');
-        return;
+        return false;
     }
     
     if (newItems.length === 0) {
         showToast('Agrega al menos un producto', 'warning');
-        return;
+        return false;
     }
     
     try {
