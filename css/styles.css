@@ -2918,25 +2918,13 @@ h4 { font-size: 1.125rem; }
        Hide: Punto de Venta, Productos, Configuración
        ======================================== */
     
-    /* Hide navigation items for POS, Products, and Settings on mobile */
-    .nav-item[data-page="pos"],
-    .nav-item[data-page="products"],
-    .nav-item[data-page="settings"] {
-        display: none !important;
-    }
-    
-    /* Hide corresponding pages on mobile */
-    #page-pos,
-    #page-products,
-    #page-settings {
-        display: none !important;
-    }
-    
-    /* Ensure visible pages (Ventas, Reportes, Apartados) are properly styled */
-    /* Using !important here is intentional to override the default .page { display: none } */
+    /* Antes se escondían Punto de Venta, Productos y Configuración en
+       celular. Ya no: se muestran todas y se adaptan más abajo. */
     #page-sales.active,
     #page-reports.active,
-    #page-layaways.active {
+    #page-layaways.active,
+    #page-products.active,
+    #page-settings.active {
         display: flex !important;
         flex-direction: column !important;
         visibility: visible !important;
@@ -3979,3 +3967,81 @@ button[class*="sync"],
 
 /* el botón flotante de sincronizar */
 button:not([class]) { filter: grayscale(1); }
+
+/* ═══════════════════════════════════════════════════════════════════
+   CELULAR · Punto de Venta, Productos y Configuración
+   Antes estaban escondidos en móvil. Aquí se adaptan para que se
+   puedan usar desde el teléfono.
+   ═══════════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+
+    /* ——— Punto de Venta ———
+       Usaba 100vh, que no descuenta el encabezado fijo: por eso los
+       botones de cobrar quedaban debajo del borde de la pantalla. */
+    #page-pos.active {
+        display: flex !important;
+        flex-direction: column !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        height: auto;
+    }
+    #page-pos .pos-container-full {
+        height: calc(100dvh - 56px - env(safe-area-inset-top));
+        max-height: calc(100dvh - 56px - env(safe-area-inset-top));
+    }
+    /* La lista crece y el resumen queda siempre a la vista */
+    #page-pos .cart-items-large { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+    #page-pos .cart-summary-large,
+    #page-pos .cart-actions-large { flex: 0 0 auto; }
+    #page-pos .cart-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-sm); }
+    #page-pos .btn-checkout-large { padding: 15px 10px; font-size: 0.95rem; }
+    #page-pos .search-input-large { font-size: 16px; }   /* 16px evita el zoom de iOS */
+    #page-pos .cart-summary-large { padding: var(--spacing-md); }
+
+    /* ——— Productos: rejilla de 2 columnas y filtros apilados ——— */
+    #page-products { padding: 0; }
+    #page-products .products-page-container { padding: var(--spacing-md); }
+    #page-products .products-grid-large {
+        grid-template-columns: repeat(2, 1fr);
+        gap: var(--spacing-sm);
+    }
+    #page-products .products-grid-large .product-card { padding: var(--spacing-md); }
+    #page-products .products-page-header { flex-direction: column; align-items: stretch; gap: var(--spacing-sm); }
+    #page-products .products-header-actions { flex-direction: column; gap: var(--spacing-sm); }
+    #page-products .products-header-actions .btn { width: 100%; }
+    #page-products .products-filters-bar { flex-direction: column; align-items: stretch; gap: var(--spacing-sm); }
+    /* Las categorías se deslizan de lado en vez de amontonarse */
+    #page-products .category-tabs {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: var(--spacing-sm);
+        padding-bottom: 4px;
+        scrollbar-width: none;
+    }
+    #page-products .category-tabs::-webkit-scrollbar { display: none; }
+    #page-products .category-tab { flex: 0 0 auto; white-space: nowrap; }
+
+    /* ——— Configuración ——— */
+    #page-settings { padding: var(--spacing-md); }
+    #page-settings .form-row { grid-template-columns: 1fr; }
+    #page-settings .btn { width: 100%; }
+
+    /* Campos a 16px: así iOS no hace zoom al enfocarlos */
+    input, select, textarea { font-size: 16px; }
+}
+
+/* ——— Botón flotante de sincronizar ———
+   Lo crea el JS con estilos en línea (incluido un degradado de color),
+   por eso hay que ganarle con !important. */
+#sync-now-btn {
+    background: var(--gray-900) !important;
+    color: var(--white) !important;
+    border: none !important;
+    box-shadow: var(--shadow-lg) !important;
+    filter: grayscale(1);
+}
+@media (max-width: 768px) {
+    /* Subirlo: en la pantalla de venta tapaba el botón de Apartado */
+    #sync-now-btn { bottom: 92px !important; }
+}
