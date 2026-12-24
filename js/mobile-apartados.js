@@ -160,7 +160,7 @@
 
         Array.prototype.forEach.call(lista.querySelectorAll('.m-card'), function (c, i) {
             c.style.transitionDelay = Math.min(i, 8) * 55 + 'ms';
-            c.addEventListener('click', function () { verDetalle(Number(c.dataset.id)); });
+            c.addEventListener('click', function () { verDetalle(c.dataset.id); });
             if (mirador) mirador.observe(c);
         });
         if (raiz && raiz.__rescate) raiz.__rescate();
@@ -232,7 +232,8 @@
     /* ───────────────────── detalle del apartado ───────────────────── */
 
     async function verDetalle(id) {
-        var l = datos.filter(function (x) { return x.id === id; })[0];
+        // el id puede ser numero (creado aqui) o texto 'local_...' (venido de Firebase)
+        var l = datos.filter(function (x) { return String(x.id) === String(id); })[0];
         if (!l) return;
         actual = l;
         if (typeof state !== 'undefined') state.currentLayaway = l;   // lo que leen las funciones de la app
@@ -467,23 +468,24 @@
 
             var ok = $('m-p-ok');
             ok.disabled = true; ok.textContent = 'Guardando…';
-            var antes = JSON.stringify((l.items || []).length);
+
+            // la propia función dice si guardó; no se adivina releyendo la base,
+            // porque la sincronización podía contestar tarde y marcaba error de más
+            var guardo = false;
             try {
-                await confirmAddProductsToLayaway();
+                guardo = (await confirmAddProductsToLayaway()) === true;
             } catch (err) {
                 console.error(err);
+                guardo = false;
             }
             if (typeof closeAllModals === 'function') closeAllModals();
 
-            // sólo se cierra si de verdad se guardó
-            var fresco = null;
-            try { fresco = await db.getLayaway(l.id); } catch (e3) {}
-            if (fresco && (fresco.items || []).length > Number(antes)) {
+            if (guardo) {
                 cerrar(); await cargar();
             } else {
                 ok.disabled = false; ok.textContent = 'Agregar a la cuenta';
                 var e4 = $('m-p-err');
-                if (e4) { e4.textContent = 'No se pudo guardar. No se borró nada de lo que escribiste.'; e4.hidden = false; }
+                if (e4) { e4.textContent = 'No se pudo guardar. No se borró nada de lo que escribiste; vuelve a tocar el botón.'; e4.hidden = false; }
             }
         };
 

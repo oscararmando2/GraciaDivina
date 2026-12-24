@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracia-divina-v20';  // v20: agregar productos a una cuenta desde el celular
+const CACHE_NAME = 'gracia-divina-v21';  // v21: guardado confiable al agregar productos + ficha con id de Firebase
 const SW_DEBUG_MODE = false;  // Set to false in production
 
 const STATIC_ASSETS = [
