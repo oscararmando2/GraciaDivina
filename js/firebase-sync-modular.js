@@ -583,20 +583,39 @@ async function saveToLocal(collection, firebaseKey, data) {
                     }
                     
                     let needsUpdate = false;
+                    // ¿cuál de las dos copias es la más reciente?
+                    let localEsMasNuevo = false;
                     if (record.updatedAt && existingLayaway.updatedAt) {
                         const remoteUpdated = new Date(record.updatedAt);
                         const localUpdated = new Date(existingLayaway.updatedAt);
                         if (!isNaN(remoteUpdated.getTime()) && !isNaN(localUpdated.getTime())) {
                             needsUpdate = remoteUpdated > localUpdated;
+                            localEsMasNuevo = localUpdated > remoteUpdated;
                         }
                     } else if (record.updatedAt && !existingLayaway.updatedAt) {
                         needsUpdate = true;
+                    } else if (!record.updatedAt && existingLayaway.updatedAt) {
+                        localEsMasNuevo = true;
                     }
-                    
-                    if (record.totalPaid !== existingLayaway.totalPaid ||
+
+                    const difierenLosMontos =
+                        record.totalPaid !== existingLayaway.totalPaid ||
                         record.pendingAmount !== existingLayaway.pendingAmount ||
-                        record.status !== existingLayaway.status) {
+                        record.status !== existingLayaway.status;
+
+                    // Antes, cualquier diferencia de montos bajaba la copia de la nube
+                    // aunque fuera MAS VIEJA: eso borraba un producto o un abono que
+                    // se acababa de registrar aqui y que todavia no habia subido.
+                    // Ahora la copia local mas reciente manda, y se sube para emparejar.
+                    if (difierenLosMontos && !localEsMasNuevo) {
                         needsUpdate = true;
+                    }
+                    if (difierenLosMontos && localEsMasNuevo) {
+                        try {
+                            await window.firebaseSync.uploadSingle('layaways', existingLayaway);
+                        } catch (e) {
+                            console.warn('No se pudo subir la version local mas nueva:', e);
+                        }
                     }
                     
                     if (needsUpdate) {
