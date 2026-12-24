@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracia-divina-v21';  // v21: guardado confiable al agregar productos + ficha con id de Firebase
+const CACHE_NAME = 'gracia-divina-v22';  // v22: la sincronizacion ya no pisa un cambio local mas nuevo
 const SW_DEBUG_MODE = false;  // Set to false in production
 
 const STATIC_ASSETS = [
