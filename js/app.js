@@ -2631,7 +2631,7 @@ function updateAddProductsTotal() {
 }
 
 async function confirmAddProductsToLayaway() {
-    if (!state.currentLayaway) return;
+    if (!state.currentLayaway) return false;
     
     // Get all products
     const rows = document.querySelectorAll('#add-products-layaway-container .manual-product-row');
@@ -2694,9 +2694,11 @@ async function confirmAddProductsToLayaway() {
         await viewLayawayDetails(state.currentLayaway.id);
         
         showToast('Productos agregados al apartado exitosamente', 'success');
+        return true;
     } catch (error) {
         console.error('Error adding products to layaway:', error);
         showToast('Error al agregar productos al apartado', 'error');
+        return false;
     }
 }
 
