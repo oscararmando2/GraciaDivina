@@ -542,7 +542,7 @@
 /* ═══ Aviso dentro de la hoja ═══
    Sale aqui, pegado al formulario, en vez de como notificacion flotante:
    la hoja no se cierra y no se pierde nada de lo escrito. */
-#m-n-err {
+#m-n-err, #m-p-err {
   margin: 16px 0 4px;
   padding: 14px 16px;
   border-radius: 14px;
@@ -552,8 +552,8 @@
   font-size: .92rem;
   line-height: 1.45;
 }
-#m-n-err[hidden] { display: none; }
-#m-n-err::before {
+#m-n-err[hidden], #m-p-err[hidden] { display: none; }
+#m-n-err::before, #m-p-err::before {
   content: '⚠  ';
   opacity: .85;
 }

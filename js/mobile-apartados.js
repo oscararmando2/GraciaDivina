@@ -63,7 +63,7 @@
         v.className = 'm-velo'; v.id = 'm-velo';
         document.body.appendChild(v);
 
-        ['detalle', 'abono', 'nuevo', 'borrar'].forEach(function (n) {
+        ['detalle', 'abono', 'nuevo', 'borrar', 'productos'].forEach(function (n) {
             var h = document.createElement('div');
             h.className = 'm-hoja'; h.id = 'm-h-' + n;
             document.body.appendChild(h);
@@ -84,7 +84,7 @@
     }
     function cerrar() {
         $('m-velo').classList.remove('abierto');
-        ['detalle', 'abono', 'nuevo', 'borrar'].forEach(function (n) { $('m-h-' + n).classList.remove('abierta'); });
+        ['detalle', 'abono', 'nuevo', 'borrar', 'productos'].forEach(function (n) { $('m-h-' + n).classList.remove('abierta'); });
         document.body.style.overflow = '';
         document.body.classList.remove('m-hoja-abierta');
     }
@@ -264,6 +264,7 @@
             '</div>' +
             '<div class="m-pie">' +
               '<button class="m-btn chico" id="m-d-img" aria-label="Mandar por WhatsApp">📲</button>' +
+              '<button class="m-btn chico" id="m-d-prod" aria-label="Agregar productos">＋</button>' +
               (pend > 0
                 ? '<button class="m-btn borrar" id="m-d-borrar" aria-label="Borrar apartado">🗑</button>' +
                   '<button class="m-btn" id="m-d-liq">Liquidar</button><button class="m-btn oro" id="m-d-abonar">Abonar</button>'
@@ -274,6 +275,7 @@
         var bi = $('m-d-img'); if (bi) bi.onclick = function () { if (typeof sendLayawayImage === 'function') sendLayawayImage(); };
         var ba = $('m-d-abonar'); if (ba) ba.onclick = function () { hojaAbono(l); };
         var bb = $('m-d-borrar'); if (bb) bb.onclick = function () { hojaBorrar(l); };
+        var bp = $('m-d-prod'); if (bp) bp.onclick = function () { hojaProductos(l); };
         var bl = $('m-d-liq'); if (bl) bl.onclick = async function () {
             if (typeof completeLayaway !== 'function') return;
             await completeLayaway();
@@ -339,6 +341,153 @@
         };
 
         abrir('abono');
+    }
+
+    /* ──────────────── agregar productos a la cuenta ──────────────── */
+    // Lo que faltaba: una clienta con cuenta abierta que se lleva algo mas.
+    // En la compu si se podia; en el celular no habia por donde.
+
+    function hojaProductos(l) {
+        var ab = abonado(l);
+
+        function fila(i) {
+            return '<div class="m-prod" data-i="' + i + '">' +
+                     '<div class="m-campo"><label>¿Qué se llevó?</label>' +
+                       '<input type="text" class="p-nom" placeholder="Nombre de la prenda"></div>' +
+                     '<div class="m-fila2">' +
+                       '<div class="m-campo"><label>Precio</label>' +
+                         '<input type="number" class="p-pre" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div>' +
+                       '<div class="m-campo"><label>Cantidad</label>' +
+                         '<input type="number" class="p-can" inputmode="numeric" min="1" step="1" value="1"></div>' +
+                     '</div>' +
+                     (i > 0 ? '<button class="quitar" data-quitar="' + i + '">✕</button>' : '') +
+                   '</div>';
+        }
+
+        $('m-h-productos').innerHTML =
+            '<div class="m-asa"><i></i></div>' +
+            '<header><div class="tx"><h3>Agregar a la cuenta</h3><p>' + esc(l.customerName) + '</p></div>' +
+              '<button class="m-redondo" data-cerrar>✕</button></header>' +
+            '<div class="m-cuerpo">' +
+              '<div class="m-resumen">' +
+                '<div><span>Debe ahora</span><span>' + money(Number(l.pendingAmount || 0)) + '</span></div>' +
+                '<div><span>Quedará debiendo</span><span id="m-p-nuevo">' + money(Number(l.pendingAmount || 0)) + '</span></div>' +
+              '</div>' +
+              '<div class="m-error" id="m-p-err" hidden></div>' +
+              '<div id="m-p-lista">' + fila(0) + '</div>' +
+              '<button class="m-mas" id="m-p-mas">＋ Agregar otro producto</button>' +
+            '</div>' +
+            '<div class="m-pie"><button class="m-btn" data-cerrar>Cancelar</button>' +
+              '<button class="m-btn oro" id="m-p-ok">Agregar a la cuenta</button></div>';
+
+        var n = 1;
+        var hoja = $('m-h-productos');
+
+        function leer() {
+            var items = [];
+            hoja.querySelectorAll('.m-prod').forEach(function (f) {
+                items.push({
+                    nombre: f.querySelector('.p-nom').value.trim(),
+                    precio: parseFloat(f.querySelector('.p-pre').value) || 0,
+                    cant: parseInt(f.querySelector('.p-can').value, 10) || 0
+                });
+            });
+            return items;
+        }
+
+        function recalcula() {
+            var suma = 0;
+            leer().forEach(function (it) { suma += it.precio * it.cant; });
+            $('m-p-nuevo').textContent = money(Number(l.pendingAmount || 0) + suma);
+            var e = $('m-p-err'); if (e) e.hidden = true;
+        }
+
+        function queFalta() {
+            var items = leer();
+            var llenos = items.filter(function (it) { return it.nombre || it.precio > 0; });
+            if (!llenos.length) return 'Escribe al menos un producto con su precio.';
+            for (var i = 0; i < items.length; i++) {
+                var it = items[i];
+                if (!it.nombre && !it.precio && !items.length) continue;
+                if (!it.nombre) return 'Al producto ' + (i + 1) + ' le falta el nombre.';
+                if (!(it.precio > 0)) return 'Al producto ' + (i + 1) + ' le falta el precio.';
+                if (!(it.cant > 0)) return 'La cantidad del producto ' + (i + 1) + ' tiene que ser 1 o más.';
+            }
+            return '';
+        }
+
+        function engancha() {
+            hoja.querySelectorAll('.m-prod input').forEach(function (i) { i.oninput = recalcula; });
+            hoja.querySelectorAll('[data-quitar]').forEach(function (b) {
+                b.onclick = function () {
+                    var f = b.closest('.m-prod');
+                    if (f) { f.remove(); recalcula(); }
+                };
+            });
+        }
+        engancha();
+
+        $('m-p-mas').onclick = function () {
+            $('m-p-lista').insertAdjacentHTML('beforeend', fila(n++));
+            engancha();
+            var ult = hoja.querySelectorAll('.m-prod .p-nom');
+            if (ult.length) ult[ult.length - 1].focus();
+        };
+
+        hoja.querySelectorAll('[data-cerrar]').forEach(function (b) {
+            b.onclick = function () { verDetalle(l.id); };
+        });
+
+        $('m-p-ok').onclick = async function () {
+            var falta = queFalta();
+            if (falta) {
+                var e = $('m-p-err');
+                if (e) { e.textContent = falta; e.hidden = false; e.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+                return;   // la hoja NO se cierra: no se pierde lo escrito
+            }
+            // se le pasa el trabajo a la función de siempre, por los campos de la compu
+            var cont = $('add-products-layaway-container');
+            if (!cont || typeof confirmAddProductsToLayaway !== 'function') {
+                var e2 = $('m-p-err');
+                if (e2) { e2.textContent = 'No se pudo abrir el formulario. Recarga la app.'; e2.hidden = false; }
+                return;
+            }
+            cont.innerHTML = '';
+            leer().forEach(function (it) {
+                if (!it.nombre) return;
+                var d = document.createElement('div');
+                d.className = 'manual-product-row';
+                d.innerHTML = '<input class="add-product-name" value="' + esc(it.nombre) + '">' +
+                              '<input class="add-product-upc" value="">' +
+                              '<input class="add-product-price" value="' + it.precio + '">' +
+                              '<input class="add-product-quantity" value="' + it.cant + '">';
+                cont.appendChild(d);
+            });
+            if (typeof state !== 'undefined') state.currentLayaway = l;
+
+            var ok = $('m-p-ok');
+            ok.disabled = true; ok.textContent = 'Guardando…';
+            var antes = JSON.stringify((l.items || []).length);
+            try {
+                await confirmAddProductsToLayaway();
+            } catch (err) {
+                console.error(err);
+            }
+            if (typeof closeAllModals === 'function') closeAllModals();
+
+            // sólo se cierra si de verdad se guardó
+            var fresco = null;
+            try { fresco = await db.getLayaway(l.id); } catch (e3) {}
+            if (fresco && (fresco.items || []).length > Number(antes)) {
+                cerrar(); await cargar();
+            } else {
+                ok.disabled = false; ok.textContent = 'Agregar a la cuenta';
+                var e4 = $('m-p-err');
+                if (e4) { e4.textContent = 'No se pudo guardar. No se borró nada de lo que escribiste.'; e4.hidden = false; }
+            }
+        };
+
+        abrir('productos');
     }
 
     /* ───────────────────── borrar deslizando ───────────────────── */

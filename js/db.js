@@ -472,6 +472,13 @@ class Database {
         layaway.totalProfit = newTotalProfit;
         layaway.pendingAmount = layaway.total - layaway.totalPaid;
 
+        // Si la clienta ya habia liquidado y se lleva algo mas, vuelve a deber:
+        // el apartado tiene que regresar a pendiente o queda cobrado de menos.
+        if (layaway.pendingAmount > 0.009 && layaway.status === 'completed') {
+            layaway.status = 'pending';
+            delete layaway.completedAt;
+        }
+
         // Update stock for new products
         for (const item of newItems) {
             if (item.productId) {

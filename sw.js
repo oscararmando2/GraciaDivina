@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracia-divina-v19';  // v19: no te saca ni borra lo escrito
+const CACHE_NAME = 'gracia-divina-v20';  // v20: agregar productos a una cuenta desde el celular
 const SW_DEBUG_MODE = false;  // Set to false in production
 
 const STATIC_ASSETS = [
