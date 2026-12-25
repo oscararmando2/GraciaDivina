@@ -322,6 +322,16 @@
   }
   .mv-rev.visible { opacity: 1; transform: none; }
 
+  /* ——— blanco de toque de la ✕ ———
+     Venia declarada en 32x32. El minimo comodo para un dedo son 44px, y aqui
+     se trabaja de prisa con el cliente enfrente. (Los .btn y los campos ya
+     estaban en 44px y 16px: se midieron y no habia nada que corregir.) */
+  .modal-close {
+    min-width: 44px; min-height: 44px;
+    display: grid; place-items: center;
+    font-size: 1.35rem;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .mv-rev { opacity: 1 !important; transform: none !important; }
   }
