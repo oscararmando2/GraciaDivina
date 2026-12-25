@@ -91,7 +91,7 @@
     color: #fff;
   }
   .m-redondo {
-    width: 42px; height: 42px; flex: none;
+    width: 44px; height: 44px; flex: none;
     display: grid; place-items: center;
     border-radius: 50%;
     border: 1px solid var(--linea);
@@ -184,6 +184,35 @@
     transition: transform .28s cubic-bezier(.34,1.3,.64,1), border-color .28s ease, background .28s ease;
   }
   .m-act:active { transform: scale(.94); border-color: rgba(240,217,160,.45); background: rgba(240,217,160,.08); }
+
+  /* 'Nuevo' crea algo; 'Pendientes' y 'Todos' solo filtran. Antes los tres
+     botones eran identicos, asi que la accion no se distinguia del filtro
+     y no habia manera de saber que filtro estaba puesto. */
+  .m-act.primaria {
+    border-color: rgba(240,217,160,.34);
+    background: linear-gradient(165deg, rgba(240,217,160,.10), rgba(255,255,255,.045));
+  }
+  .m-act.primaria .ic {
+    background: linear-gradient(150deg, rgba(240,217,160,.5), rgba(201,164,86,.2));
+    color: #1A1407;
+  }
+
+  .m-act.filtro.activo {
+    border-color: rgba(240,217,160,.55);
+    background: rgba(240,217,160,.09);
+    color: var(--oro-1);
+  }
+  .m-act.filtro.activo .ic {
+    background: linear-gradient(150deg, rgba(240,217,160,.42), rgba(201,164,86,.16));
+    color: #1A1407;
+  }
+  /* una marca discreta abajo, para que no dependa solo del color */
+  .m-act.filtro.activo::after {
+    content: ''; position: absolute; left: 50%; bottom: 9px;
+    width: 16px; height: 2px; margin-left: -8px; border-radius: 2px;
+    background: var(--oro-1);
+  }
+  .m-act { position: relative; }
   .m-act .ic {
     width: 40px; height: 40px; display: grid; place-items: center;
     border-radius: 50%; font-size: 1.1rem;
@@ -255,8 +284,8 @@
   .m-nums { display: flex; justify-content: space-between; gap: 8px; }
   .m-num { flex: 1; }
   .m-num span {
-    display: block; font-size: .6rem; letter-spacing: .14em;
-    text-transform: uppercase; color: rgba(255,255,255,.4); margin-bottom: 3px;
+    display: block; font-size: .69rem; letter-spacing: .12em;
+    text-transform: uppercase; color: rgba(255,255,255,.58); margin-bottom: 3px;
   }
   .m-num b { font-size: .95rem; font-weight: 600; }
   .m-num.deuda b {
@@ -470,7 +499,7 @@
     background: rgba(255,255,255,.03);
     text-align: center;
   }
-  .m-deuda .et { font-size: .6rem; letter-spacing: .2em; text-transform: uppercase; color: var(--tenue); }
+  .m-deuda .et { font-size: .69rem; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.58); }
   .m-deuda .cf {
     font-family: var(--font-display, Georgia, serif);
     font-size: 2rem; font-weight: 600; margin-top: 5px; color: #fff;
@@ -518,7 +547,7 @@
     background: #FFFFFF;
     color: #0A0A0A;
     box-shadow: 0 6px 18px rgba(0,0,0,.5);
-    transition: left .25s cubic-bezier(.3,1.1,.4,1);
+    transition: transform .25s cubic-bezier(.3,1.1,.4,1);
     cursor: grab;
   }
   .m-desliza.arrastrando .pulgar { cursor: grabbing; }

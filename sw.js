@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracia-divina-v22';  // v22: la sincronizacion ya no pisa un cambio local mas nuevo
+const CACHE_NAME = 'gracia-divina-v23';  // v23: legibilidad, blancos de toque y filtro visible en apartados
 const SW_DEBUG_MODE = false;  // Set to false in production
 
 const STATIC_ASSETS = [

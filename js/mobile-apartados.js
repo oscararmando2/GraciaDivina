@@ -44,9 +44,9 @@
             '  </div>',
             '</div>',
             '<div class="m-acts">',
-            '  <button class="m-act" id="m-a-nuevo"><span class="ic">＋</span>Nuevo</button>',
-            '  <button class="m-act" id="m-a-pend"><span class="ic">◷</span>Pendientes</button>',
-            '  <button class="m-act" id="m-a-todos"><span class="ic">▦</span>Todos</button>',
+            '  <button class="m-act primaria" id="m-a-nuevo"><span class="ic">＋</span>Nuevo</button>',
+            '  <button class="m-act filtro" id="m-a-pend" aria-pressed="false"><span class="ic">◷</span>Pendientes</button>',
+            '  <button class="m-act filtro" id="m-a-todos" aria-pressed="false"><span class="ic">▦</span>Todos</button>',
             '</div>',
             '<div class="m-tit" id="m-tit">Pendientes</div>',
             '<div class="m-list" id="m-list"></div>'
@@ -130,6 +130,16 @@
 
         $('m-tit').textContent = q ? (ver.length + ' resultado' + (ver.length === 1 ? '' : 's'))
                                    : (verPendientes ? 'Pendientes' : 'Todos');
+
+        // Que se vea cual filtro esta puesto: antes los dos botones se veian igual
+        // y no habia forma de saber si la lista traia todos o solo los pendientes.
+        var bp = $('m-a-pend'), bt = $('m-a-todos');
+        if (bp && bt) {
+            bp.classList.toggle('activo', verPendientes);
+            bt.classList.toggle('activo', !verPendientes);
+            bp.setAttribute('aria-pressed', verPendientes ? 'true' : 'false');
+            bt.setAttribute('aria-pressed', verPendientes ? 'false' : 'true');
+        }
 
         if (!ver.length) {
             lista.innerHTML = '<div class="m-vacio"><div class="ic">📋</div>' +
@@ -537,7 +547,7 @@
 
         function mover(x) {
             var d = Math.max(0, Math.min(ancho(), x));
-            pulgar.style.left = (4 + d) + 'px';
+            pulgar.style.transform = 'translateX(' + d + 'px)';
             relleno.style.width = (62 + d) + 'px';
             var listo = d >= ancho() - 4;
             pista.classList.toggle('listo', listo);
@@ -545,7 +555,7 @@
         }
         function volver() {
             pista.classList.remove('arrastrando');
-            pulgar.style.left = ''; relleno.style.width = '';
+            pulgar.style.transform = ''; relleno.style.width = '';
             pista.classList.remove('listo');
         }
 
