@@ -601,13 +601,14 @@ h4 { font-size: 1.125rem; }
     padding: var(--spacing-md);
 }
 
+/* el mensaje del carrito vacio: gray-400 daba 2.52:1 y AA pide 4.5 */
 .cart-empty {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     height: 100%;
-    color: var(--gray-400);
+    color: var(--gray-500);
     text-align: center;
     padding: var(--spacing-xl);
 }
@@ -729,11 +730,14 @@ h4 { font-size: 1.125rem; }
 }
 
 .discount-input {
-    width: 60px;
+    width: 72px;
+    min-height: 44px;
     padding: var(--spacing-xs) var(--spacing-sm);
-    border: 1px solid var(--gray-200);
+    border: 1px solid var(--gray-500);
     border-radius: var(--radius-sm);
-    font-size: 0.875rem;
+    /* 0.875rem son 14px: abajo de 16px iOS hace zoom al tocar el campo,
+       justo a media venta. 1rem lo evita. */
+    font-size: 1rem;
     text-align: center;
 }
 
@@ -744,12 +748,13 @@ h4 { font-size: 1.125rem; }
 
 .discount-type-select {
     padding: var(--spacing-xs) var(--spacing-sm);
-    border: 1px solid var(--gray-200);
+    border: 1px solid var(--gray-500);
     border-radius: var(--radius-sm);
-    font-size: 0.875rem;
+    font-size: 1rem;
     background: var(--white);
     cursor: pointer;
-    min-width: 50px;
+    min-width: 56px;
+    min-height: 44px;
 }
 
 .discount-type-select:focus {
@@ -2444,13 +2449,14 @@ h4 { font-size: 1.125rem; }
     -webkit-overflow-scrolling: touch;
 }
 
+/* mismo caso en la version grande del mostrador */
 .cart-empty-large {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     height: 100%;
-    color: var(--gray-400);
+    color: var(--gray-500);
     text-align: center;
     padding: var(--spacing-2xl);
 }
@@ -2467,7 +2473,7 @@ h4 { font-size: 1.125rem; }
 
 .cart-empty-large small {
     font-size: 0.875rem;
-    color: var(--gray-400);
+    color: var(--gray-500);
 }
 
 .cart-summary-large {
@@ -3848,7 +3854,9 @@ h4 { font-size: 1.125rem; }
 .btn-secondary, .btn-info, .btn-apartado {
     background: var(--white);
     color: var(--gray-900);
-    border: 1px solid var(--gray-300);
+    /* gray-300 sobre blanco daba 1.48:1 y un control pide 3:1: no se veia
+       donde empezaba el boton. gray-500 son 4.74:1. */
+    border: 1px solid var(--gray-500);
 }
 .btn-secondary:hover, .btn-info:hover, .btn-apartado:hover {
     border-color: var(--gray-900);
@@ -3869,7 +3877,10 @@ h4 { font-size: 1.125rem; }
 /* ——— Campos: foco con anillo negro ——— */
 .form-input, .form-textarea, .select-input, .search-input, .search-input-large,
 .qty-input, .date-input, .discount-input, .large-input {
-    border: 1px solid var(--gray-300);
+    /* Esta regla manda en TODOS los campos de la app. gray-300 sobre blanco
+       son 1.48:1 y WCAG 1.4.11 pide 3:1 para el limite de un control: no se
+       alcanzaba a ver donde empieza el campo. gray-500 son 4.74:1. */
+    border: 1px solid var(--gray-500);
     background: var(--white);
     color: var(--gray-900);
 }
@@ -3889,7 +3900,11 @@ h4 { font-size: 1.125rem; }
 }
 .nav-item.active .nav-icon, .nav-item.active .nav-text { color: var(--white); }
 .category-tab {
-    border: 1px solid var(--gray-300);
+    /* Una pestana es un control: medida en pantalla daba 1.42:1 y 1.4.11
+       pide 3:1. Las insignias de stock de abajo se quedan en gray-300 a
+       proposito: ahi el texto lleva el dato a 7.81:1 y el contorno solo
+       adorna, asi que oscurecerlo ensuciaria la reja de productos. */
+    border: 1px solid var(--gray-500);
     background: var(--white);
     color: var(--gray-700);
 }
