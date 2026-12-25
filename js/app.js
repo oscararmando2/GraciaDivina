@@ -242,7 +242,8 @@ function initializeUI() {
     document.getElementById('confirm-payment').addEventListener('click', confirmLayawayPayment);
     document.getElementById('complete-layaway-btn').addEventListener('click', completeLayaway);
     document.getElementById('delete-layaway-btn').addEventListener('click', deleteLayaway);
-    document.getElementById('send-layaway-image').addEventListener('click', sendLayawayImage);
+    document.getElementById('send-layaway-image').addEventListener('click', function () { sendLayawayImage(); });
+    document.getElementById('send-layaway-reminder').addEventListener('click', function () { sendLayawayImage({ recordatorio: true }); });
     document.getElementById('add-products-to-layaway').addEventListener('click', openAddProductsToLayawayModal);
     document.getElementById('add-another-product-btn').addEventListener('click', addAnotherProductToLayaway);
     document.getElementById('confirm-add-products-layaway').addEventListener('click', confirmAddProductsToLayaway);
@@ -1951,6 +1952,9 @@ async function viewLayawayDetails(layawayId) {
     document.getElementById('delete-layaway-btn').style.display = layaway.status === 'pending' ? '' : 'none';
     // El botón de mandar imagen siempre está visible
     document.getElementById('send-layaway-image').style.display = '';
+    // Recordar un pago que ya se hizo no tiene sentido
+    document.getElementById('send-layaway-reminder').style.display =
+        (layaway.status === 'pending' && layaway.pendingAmount > 0) ? '' : 'none';
     
     openModal('layaway-detail-modal');
 }
@@ -3195,7 +3199,69 @@ function dibujarCuentaApartado(layaway) {
     return final;
 }
 
-async function sendLayawayImage() {
+/* ─────────────── ciclo de pago quincenal ───────────────
+   La tienda espera un abono cada 15 dias. El reloj arranca en el ULTIMO
+   abono; si la clienta todavia no abona nada, en el dia que se aparto.
+   Contar siempre desde que se aparto marcaria como atrasada a quien pago
+   ayer, que es justo lo contrario de lo que sirve para cobrar. */
+const DIAS_CICLO = 15;
+
+function aMedianoche(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+
+function cicloPago(layaway) {
+    if (!layaway || layaway.status !== 'pending') return null;
+
+    const pagos = Array.isArray(layaway.payments) ? layaway.payments : [];
+    const fechas = pagos
+        .map(function (x) { return new Date(x && x.date); })
+        .filter(function (d) { return !isNaN(d.getTime()); });
+
+    const base = fechas.length
+        ? new Date(Math.max.apply(null, fechas.map(function (d) { return d.getTime(); })))
+        : new Date(layaway.date);
+    if (isNaN(base.getTime())) return null;
+
+    const DIA = 86400000;
+    const hoy = new Date();
+    // se comparan dias de calendario, no horas: si no, 'ayer' a las 11pm
+    // y 'hoy' a las 9am darian cero dias de diferencia
+    const transcurridos = Math.round((aMedianoche(hoy) - aMedianoche(base)) / DIA);
+    const vence = new Date(base.getTime() + DIAS_CICLO * DIA);
+    const faltan = Math.round((aMedianoche(vence) - aMedianoche(hoy)) / DIA);
+
+    let estado;
+    if (transcurridos >= DIAS_CICLO * 2) estado = 'atrasado';
+    else if (transcurridos >= DIAS_CICLO) estado = 'toca';
+    else if (faltan <= 3) estado = 'pronto';
+    else estado = 'alcorriente';
+
+    return {
+        base: base, vence: vence, transcurridos: transcurridos, faltan: faltan,
+        estado: estado, huboAbono: fechas.length > 0,
+        quincenas: Math.floor(transcurridos / DIAS_CICLO)
+    };
+}
+
+function fechaCorta(d) {
+    const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    return d.getDate() + ' ' + meses[d.getMonth()];
+}
+
+function textoCiclo(c) {
+    if (!c) return '';
+    if (c.estado === 'atrasado') {
+        const d = c.transcurridos - DIAS_CICLO;
+        return 'Atrasado ' + d + (d === 1 ? ' día' : ' días');
+    }
+    if (c.estado === 'toca') return 'Toca pago · venció el ' + fechaCorta(c.vence);
+    if (c.estado === 'pronto') {
+        if (c.faltan <= 0) return 'Toca pago hoy';
+        return 'Toca en ' + c.faltan + (c.faltan === 1 ? ' día' : ' días');
+    }
+    return 'Próximo pago ' + fechaCorta(c.vence);
+}
+
+async function sendLayawayImage(opciones) {
     const layaway = state.currentLayaway;
     if (!layaway) return;
 
@@ -3214,15 +3280,31 @@ async function sendLayawayImage() {
 
         const tel = telefonoWhatsApp(layaway.customerPhone);
         const pendiente = Number(layaway.pendingAmount || 0);
-        const texto = 'Hola ' + (layaway.customerName || '') + ', le comparto el estado de su apartado en Gracia Divina.' +
-            (pendiente > 0 ? ' Saldo pendiente: ' + formatCurrency(pendiente) + '.' : ' ¡Su apartado ya está liquidado!') +
-            ' ¡Gracias!';
+        const nombre = String(layaway.customerName || '').trim().split(' ')[0];
+        const hola = 'Hola' + (nombre ? ' ' + nombre : '');
+
+        let texto;
+        if (opciones && opciones.recordatorio && pendiente > 0) {
+            // Recordatorio: amable primero, el monto despues y sin presionar.
+            // Quien cobra es la duena de la tienda, no un despacho de cobranza.
+            const c = cicloPago(layaway);
+            const cuando = (c && c.estado === 'atrasado')
+                ? ' Ya pasó su fecha de abono, pero no hay prisa: cuando pueda pasar, aquí la esperamos.'
+                : ' Cuando guste puede pasar a abonar.';
+            texto = hola + ', le saludamos de Gracia Divina. Le recordamos que su apartado tiene un saldo de ' +
+                formatCurrency(pendiente) + '.' + cuando +
+                ' Le dejo su estado de cuenta. ¡Gracias por su preferencia!';
+        } else {
+            texto = hola + ', le comparto el estado de su apartado en Gracia Divina.' +
+                (pendiente > 0 ? ' Saldo pendiente: ' + formatCurrency(pendiente) + '.' : ' ¡Su apartado ya está liquidado!') +
+                ' ¡Gracias!';
+        }
 
         // Celular: menú de compartir con la imagen ya adjunta
         if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
             try {
                 await navigator.share({ files: [archivo], text: texto });
-                showToast('Elige WhatsApp y mándasela al cliente', 'success');
+                showToast((opciones && opciones.recordatorio) ? 'Elige WhatsApp para mandar el recordatorio' : 'Elige WhatsApp y mándasela al cliente', 'success');
                 return;
             } catch (e) {
                 if (e && e.name === 'AbortError') return;   // el usuario canceló

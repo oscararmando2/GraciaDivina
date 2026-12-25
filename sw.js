@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gracia-divina-v23';  // v23: legibilidad, blancos de toque y filtro visible en apartados
+const CACHE_NAME = 'gracia-divina-v24';  // v24: ciclo de pago quincenal y recordatorio por WhatsApp
 const SW_DEBUG_MODE = false;  // Set to false in production
 
 const STATIC_ASSETS = [

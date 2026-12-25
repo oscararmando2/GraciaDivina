@@ -281,6 +281,44 @@
   }
   .m-card.completed .m-barra i { background: linear-gradient(90deg, #6E6E6E, #FFFFFF); box-shadow: none; }
 
+  /* ——— ciclo de pago quincenal ———
+     La tienda espera un abono cada 15 dias. El renglon dice en que va cada
+     apartado y el color se mueve poquito: al corriente no debe gritar, y
+     atrasado debe verse de un vistazo mientras se baja la lista. */
+  .m-ciclo {
+    display: flex; align-items: center; gap: 7px;
+    font-size: .68rem; letter-spacing: .03em; font-weight: 500;
+    margin: -2px 0 11px;
+  }
+  .m-ciclo::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: currentColor; flex: none;
+  }
+  .m-ciclo.e-alcorriente { color: rgba(255,255,255,.46); }
+  .m-ciclo.e-pronto      { color: rgba(255,255,255,.74); }
+  .m-ciclo.e-toca        { color: var(--oro-1); }
+  .m-ciclo.e-atrasado    { color: #E8897C; }
+  .m-ciclo.e-atrasado::before { box-shadow: 0 0 9px rgba(232,137,124,.75); }
+
+  /* el borde de la tarjeta acompaña, sin encender toda la tarjeta */
+  .m-card[data-ciclo="toca"]     { border-color: rgba(240,217,160,.30); }
+  .m-card[data-ciclo="atrasado"] { border-color: rgba(232,137,124,.38); }
+
+  /* ——— aviso dentro de la ficha, con el boton de recordatorio ——— */
+  .m-aviso {
+    margin: 14px 0 4px; padding: 14px 16px 15px;
+    border-radius: 18px;
+    border: 1px solid rgba(255,255,255,.10);
+    background: rgba(255,255,255,.04);
+  }
+  .m-aviso .t { font-size: .92rem; font-weight: 600; margin-bottom: 2px; }
+  .m-aviso .s { font-size: .72rem; color: rgba(255,255,255,.52); margin-bottom: 12px; }
+  .m-aviso .m-btn { width: 100%; }
+  .m-aviso.e-toca     { border-color: rgba(240,217,160,.34); background: rgba(240,217,160,.06); }
+  .m-aviso.e-toca .t  { color: var(--oro-1); }
+  .m-aviso.e-atrasado { border-color: rgba(232,137,124,.40); background: rgba(232,137,124,.07); }
+  .m-aviso.e-atrasado .t { color: #E8897C; }
+
   .m-nums { display: flex; justify-content: space-between; gap: 8px; }
   .m-num { flex: 1; }
   .m-num span {

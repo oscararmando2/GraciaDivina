@@ -151,7 +151,9 @@
             var ab = abonado(l), tot = Number(l.total || 0);
             var pct = tot > 0 ? Math.min(100, Math.round(ab / tot * 100)) : 0;
             var done = l.status !== 'pending';
-            return '<div class="m-card ' + (done ? 'completed' : 'pending') + '" data-id="' + l.id + '">' +
+            var cic = (typeof cicloPago === 'function') ? cicloPago(l) : null;
+            return '<div class="m-card ' + (done ? 'completed' : 'pending') + '"' +
+                   (cic ? ' data-ciclo="' + cic.estado + '"' : '') + ' data-id="' + l.id + '">' +
                 '<div class="fila">' +
                   '<div style="flex:1;min-width:0">' +
                     '<div class="nom">' + esc(l.customerName) + '</div>' +
@@ -160,6 +162,7 @@
                   '<span class="m-pill ' + (done ? 'completed' : 'pendiente') + '">' + (done ? 'Liquidado' : 'Pendiente') + '</span>' +
                 '</div>' +
                 '<div class="m-barra"><i data-pct="' + pct + '"></i></div>' +
+                (cic ? '<div class="m-ciclo e-' + cic.estado + '">' + esc(textoCiclo(cic)) + '</div>' : '') +
                 '<div class="m-nums">' +
                   '<div class="m-num"><span>Total</span><b>' + money(tot) + '</b></div>' +
                   '<div class="m-num"><span>Abonado</span><b>' + money(ab) + '</b></div>' +
@@ -268,6 +271,15 @@
             '<div class="m-cuerpo">' +
               '<div class="m-saldo"><div class="et">' + (pend > 0 ? 'Le falta por pagar' : 'Apartado liquidado') + '</div>' +
                 '<div class="cf">' + money(pend > 0 ? pend : l.total) + '</div></div>' +
+              (function () {
+                  var c = (typeof cicloPago === 'function') ? cicloPago(l) : null;
+                  if (!c) return '';
+                  return '<div class="m-aviso e-' + c.estado + '">' +
+                           '<div class="t">' + esc(textoCiclo(c)) + '</div>' +
+                           '<div class="s">' + (c.huboAbono ? 'Último abono el ' : 'Apartado el ') + esc(fechaCorta(c.base)) + '</div>' +
+                           '<button class="m-btn oro" id="m-d-recordar">Mandar recordatorio</button>' +
+                         '</div>';
+              })() +
               '<div class="m-resumen"><div><span>Total</span><span>' + money(l.total) + '</span></div>' +
                 '<div><span>Abonado</span><span>' + money(ab) + '</span></div></div>' +
               '<div class="m-sec">Productos</div>' + prods +
@@ -284,6 +296,9 @@
 
         $('m-h-detalle').querySelectorAll('[data-cerrar]').forEach(function (b) { b.onclick = cerrar; });
         var bi = $('m-d-img'); if (bi) bi.onclick = function () { if (typeof sendLayawayImage === 'function') sendLayawayImage(); };
+        var br = $('m-d-recordar'); if (br) br.onclick = function () {
+            if (typeof sendLayawayImage === 'function') sendLayawayImage({ recordatorio: true });
+        };
         var ba = $('m-d-abonar'); if (ba) ba.onclick = function () { hojaAbono(l); };
         var bb = $('m-d-borrar'); if (bb) bb.onclick = function () { hojaBorrar(l); };
         var bp = $('m-d-prod'); if (bp) bp.onclick = function () { hojaProductos(l); };
