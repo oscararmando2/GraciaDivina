@@ -1,4 +1,5 @@
-const CACHE_NAME = 'gracia-divina-v24';  // v24: ciclo de pago quincenal y recordatorio por WhatsApp
+// v25: contraste y blancos de toque del punto de venta (compu)
+const CACHE_NAME = 'gracia-divina-v25';  // v24: ciclo de pago quincenal y recordatorio por WhatsApp
 const SW_DEBUG_MODE = false;  // Set to false in production
 
 const STATIC_ASSETS = [
